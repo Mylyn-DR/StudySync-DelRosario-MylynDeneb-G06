@@ -10,10 +10,12 @@
             <span>Hi, {{ user.username }}!</span> |
             <a href="{% url 'dashboard' %}">Dashboard</a> |
             <a href="{% url 'profile' %}">My Profile</a> |
+            <a href="{% url 'goal_list' %}">Goals & Milestones</a> |
             <form method="post" action="{% url 'logout' %}" style="display:inline;">
                 {% csrf_token %}
                 <button type="submit">Log out</button>
             </form>
+            
         {% else %}
                 <a href="{% url 'login' %}">Log in</a> |
                 <a href="{% url 'signup' %}">Sign up</a>

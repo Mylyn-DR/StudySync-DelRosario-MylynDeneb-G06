@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>My Goals & Milestones</h2>
+<p><a href="{% url 'goal_create' %}">+ New Goal</a> | <a href="{% url 'milestone_create' %}">+ New Milestone</a> | <a href="{% url 'dashboard' %}">← Dashboard</a></p><hr>
+{% for goal in goals %}
+  <div style="border:1px solid #ccc; padding:10px; margin-bottom:12px;">
+    <h3>{{ goal.goal_name }} ({{ goal.get_visibility_display }})</h3>
+    <p>{{ goal.goal_desc|default:"No description." }}{% if goal.target_date %} | <strong>Due:</strong> {{ goal.target_date|date:"M d, Y H:i" }}{% endif %}</p>
+    <p><a href="{% url 'goal_update' goal.pk %}">Edit</a> | <a href="{% url 'goal_delete' goal.pk %}">Delete</a> | <a href="{% url 'milestone_create' %}?goal={{ goal.pk }}">+ Add Milestone</a></p>
+    <ul>
+      {% for m in goal.milestones.all %}
+        <li><strong>{{ m.milestone_title }}</strong> ({{ m.progress }}%) — <a href="{% url 'milestone_update' m.pk %}">Edit</a> | <a href="{% url 'milestone_delete' m.pk %}">Delete</a></li>
+      {% empty %}<li><em>No milestones yet.</em></li>{% endfor %}
+    </ul>
+  </div>
+{% empty %}<p>No goals yet.</p>{% endfor %}
+{% if standalone_milestones %}<hr><h3>Standalone Milestones</h3><ul>
+  {% for m in standalone_milestones %}<li><strong>{{ m.milestone_title }}</strong> ({{ m.progress }}%) — <a href="{% url 'milestone_update' m.pk %}">Edit</a> | <a href="{% url 'milestone_delete' m.pk %}">Delete</a></li>{% endfor %}
+</ul>{% endif %}
+{% endblock %}
