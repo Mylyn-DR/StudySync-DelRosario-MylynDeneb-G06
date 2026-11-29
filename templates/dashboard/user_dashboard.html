@@ -7,6 +7,7 @@
 <nav>
     <strong>Student Menu:</strong>
     <a href="{% url 'user_dashboard' %}">My Study Home</a> |
+    <a href="{% url 'goal_list' %}">Goals & Milestones ({{ goal_count }} Goals, {{ milestone_count }} Milestones)</a>
     <a href="#">My Courses</a>
 </nav>
 <hr>

@@ -26,7 +26,7 @@ class Goal(models.Model):
     )
 
     def __str__(self):
-        return self.goal_name
+        return self.title
 
 
 class Milestone(models.Model):
@@ -54,7 +54,7 @@ class Milestone(models.Model):
     )
 
     def __str__(self):
-        return self.milestone_title
+        return self.title
 
 
 class TaskList(models.Model):
@@ -91,7 +91,7 @@ class TaskList(models.Model):
     )
 
     def __str__(self):
-        return self.tasklist_title
+        return self.title
 
 
 class Task(models.Model):
@@ -112,4 +112,4 @@ class Task(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
-        return self.task_title
+        return self.title
