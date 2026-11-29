@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>My Task Lists & Tasks</h2>
+<p><a href="{% url 'tasklist_create' %}">+ New Task List</a> | <a href="{% url 'goal_list' %}">Goals & Milestones</a> | <a href="{% url 'dashboard' %}">← Dashboard</a></p><hr>
+{% for tl in tasklists %}
+  <div style="border:1px solid #ccc; padding:10px; margin-bottom:12px;">
+    <h3>{{ tl.tasklist_title }} ({{ tl.get_tasklist_type_display }} | {{ tl.get_visibility_display }})</h3>
+    {% if tl.milestone %}<p><strong>Milestone:</strong> {{ tl.milestone.milestone_title }}</p>{% endif %}
+    <p>{{ tl.tasklist_desc|default:"No description." }}</p>
+    <p><a href="{% url 'tasklist_update' tl.pk %}">Edit List</a> | <a href="{% url 'tasklist_delete' tl.pk %}">Delete List</a> | <a href="{% url 'task_create' tl.pk %}">+ Add Task</a></p>
+    <ul>
+      {% for t in tl.tasks.all %}
+        <li>
+          <form method="post" action="{% url 'task_toggle' t.pk %}" style="display:inline;">{% csrf_token %}<button type="submit">{% if t.is_completed %}☑{% else %}☐{% endif %}</button></form>
+          {% if t.is_completed %}<s>{{ t.task_title }}</s>{% else %}<strong>{{ t.task_title }}</strong>{% endif %}
+          [{{ t.get_task_status_display }}] — <a href="{% url 'task_update' t.pk %}">Edit</a> | <a href="{% url 'task_delete' t.pk %}">Delete</a>
+        </li>
+      {% empty %}<li><em>No tasks in this list yet.</em></li>{% endfor %}
+    </ul>
+  </div>
+{% empty %}<p>No task lists yet. Click <strong>+ New Task List</strong> to start!</p>{% endfor %}
+{% endblock %}
