@@ -9,7 +9,7 @@
     <p><a href="{% url 'goal_update' goal.pk %}">Edit</a> | <a href="{% url 'goal_delete' goal.pk %}">Delete</a> | <a href="{% url 'milestone_create' %}?goal={{ goal.pk }}">+ Add Milestone</a></p>
     <ul>
       {% for m in goal.milestones.all %}
-        <li><strong>{{ m.milestone_title }}</strong> ({{ m.progress }}%) — <a href="{% url 'milestone_update' m.pk %}">Edit</a> | <a href="{% url 'milestone_delete' m.pk %}">Delete</a></li>
+        <li><strong>{{ m.milestone_title }}</strong> ({{ m.progress }}%) — <a href="{% url 'milestone_update' m.pk %}">Edit</a> | <a href="{% url 'milestone_delete' m.pk %}">Delete</a> | <a href="{% url 'tasklist_create' %}?milestone={{ m.pk }}">+ Add Task List</a></li>
       {% empty %}<li><em>No milestones yet.</em></li>{% endfor %}
     </ul>
   </div>

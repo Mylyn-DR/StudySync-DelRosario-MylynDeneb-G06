@@ -1,10 +1,13 @@
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
+from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
+from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DeleteView, ListView, UpdateView
-from .forms import GoalForm, MilestoneForm
-from .models import Goal, Milestone
+from .forms import GoalForm, MilestoneForm, TaskForm, TaskListForm
+from .models import Goal, Milestone, Task, TaskList
 
 class GoalListView(LoginRequiredMixin, ListView):
     model = Goal
@@ -77,3 +80,62 @@ class MilestoneDeleteView(LoginRequiredMixin, DeleteView):
     def form_valid(self, form):
         messages.success(self.request, "Milestone deleted.")
         return super().form_valid(form)
+
+class TaskListListView(LoginRequiredMixin, ListView):
+    model, template_name, context_object_name = TaskList, "taskmanagement/tasklist_list.html", "tasklists"
+    def get_queryset(self):
+        return TaskList.objects.filter(user=self.request.user).select_related("milestone").prefetch_related("tasks").order_by("-created_at")
+
+class TaskListCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
+    model, form_class, template_name = TaskList, TaskListForm, "taskmanagement/tasklist_form.html"
+    success_url, success_message = reverse_lazy("tasklist_list"), "Task list created!"
+    def get_form_kwargs(self): return {**super().get_form_kwargs(), "user": self.request.user}
+    def get_initial(self): return {**super().get_initial(), "milestone": self.request.GET.get("milestone")}
+    def form_valid(self, form):
+        form.instance.user = self.request.user
+        return super().form_valid(form)
+
+class TaskListUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
+    model, form_class, template_name = TaskList, TaskListForm, "taskmanagement/tasklist_form.html"
+    success_url, success_message = reverse_lazy("tasklist_list"), "Task list updated!"
+    def get_queryset(self): return TaskList.objects.filter(user=self.request.user)
+    def get_form_kwargs(self): return {**super().get_form_kwargs(), "user": self.request.user}
+
+class TaskListDeleteView(LoginRequiredMixin, DeleteView):
+    model, template_name, success_url = TaskList, "taskmanagement/confirm_delete.html", reverse_lazy("tasklist_list")
+    def get_queryset(self): return TaskList.objects.filter(user=self.request.user)
+    def form_valid(self, form):
+        messages.success(self.request, "Task list deleted.")
+        return super().form_valid(form)
+
+class TaskCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
+    model, form_class, template_name = Task, TaskForm, "taskmanagement/task_form.html"
+    success_url, success_message = reverse_lazy("tasklist_list"), "Task added!"
+    def dispatch(self, request, *args, **kwargs):
+        self.tasklist = get_object_or_404(TaskList, pk=kwargs["tasklist_pk"], user=request.user)
+        return super().dispatch(request, *args, **kwargs)
+    def form_valid(self, form):
+        form.instance.tasklist = self.tasklist
+        return super().form_valid(form)
+
+class TaskUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
+    model, form_class, template_name = Task, TaskForm, "taskmanagement/task_form.html"
+    success_url, success_message = reverse_lazy("tasklist_list"), "Task updated!"
+    def get_queryset(self): return Task.objects.filter(tasklist__user=self.request.user)
+
+class TaskDeleteView(LoginRequiredMixin, DeleteView):
+    model, template_name, success_url = Task, "taskmanagement/confirm_delete.html", reverse_lazy("tasklist_list")
+    def get_queryset(self): return Task.objects.filter(tasklist__user=self.request.user)
+    def form_valid(self, form):
+        messages.success(self.request, "Task deleted.")
+        return super().form_valid(form)
+
+@login_required
+@require_POST
+def toggle_task(request, pk):
+    task = get_object_or_404(Task, pk=pk, tasklist__user=request.user)
+    task.is_completed = not task.is_completed
+    task.task_status = Task.StatusChoices.DONE if task.is_completed else Task.StatusChoices.TODO
+    task.save()
+    messages.success(request, f"Marked '{task.task_title}' as {'Done' if task.is_completed else 'To Do'}.")
+    return redirect("tasklist_list")
