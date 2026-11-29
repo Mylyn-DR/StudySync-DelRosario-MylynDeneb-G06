@@ -8,7 +8,7 @@ from .models import Goal, Milestone
 
 class GoalListView(LoginRequiredMixin, ListView):
     model = Goal
-    template_name = "planner/goal_list.html"
+    template_name = "taskmanagement/goal_list.html"
     context_object_name = "goals"
 
     def get_queryset(self):
@@ -20,7 +20,7 @@ class GoalListView(LoginRequiredMixin, ListView):
         return ctx
 
 class GoalCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
-    model, form_class, template_name = Goal, GoalForm, "planner/goal_form.html"
+    model, form_class, template_name = Goal, GoalForm, "taskmanagement/goal_form.html"
     success_url, success_message = reverse_lazy("goal_list"), "Goal created!"
 
     def form_valid(self, form):
@@ -28,14 +28,14 @@ class GoalCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
         return super().form_valid(form)
 
 class GoalUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
-    model, form_class, template_name = Goal, GoalForm, "planner/goal_form.html"
+    model, form_class, template_name = Goal, GoalForm, "taskmanagement/goal_form.html"
     success_url, success_message = reverse_lazy("goal_list"), "Goal updated!"
 
     def get_queryset(self):
         return Goal.objects.filter(user=self.request.user)
 
 class GoalDeleteView(LoginRequiredMixin, DeleteView):
-    model, template_name, success_url = Goal, "planner/confirm_delete.html", reverse_lazy("goal_list")
+    model, template_name, success_url = Goal, "taskmanagement/confirm_delete.html", reverse_lazy("goal_list")
 
     def get_queryset(self):
         return Goal.objects.filter(user=self.request.user)
@@ -45,7 +45,7 @@ class GoalDeleteView(LoginRequiredMixin, DeleteView):
         return super().form_valid(form)
 
 class MilestoneCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
-    model, form_class, template_name = Milestone, MilestoneForm, "planner/milestone_form.html"
+    model, form_class, template_name = Milestone, MilestoneForm, "taskmanagement/milestone_form.html"
     success_url, success_message = reverse_lazy("goal_list"), "Milestone created!"
 
     def get_form_kwargs(self):
@@ -59,7 +59,7 @@ class MilestoneCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
         return super().form_valid(form)
 
 class MilestoneUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
-    model, form_class, template_name = Milestone, MilestoneForm, "planner/milestone_form.html"
+    model, form_class, template_name = Milestone, MilestoneForm, "taskmanagement/milestone_form.html"
     success_url, success_message = reverse_lazy("goal_list"), "Milestone updated!"
 
     def get_queryset(self):
@@ -69,7 +69,7 @@ class MilestoneUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
         return {**super().get_form_kwargs(), "user": self.request.user}
 
 class MilestoneDeleteView(LoginRequiredMixin, DeleteView):
-    model, template_name, success_url = Milestone, "planner/confirm_delete.html", reverse_lazy("goal_list")
+    model, template_name, success_url = Milestone, "taskmanagement/confirm_delete.html", reverse_lazy("goal_list")
 
     def get_queryset(self):
         return Milestone.objects.filter(user=self.request.user)

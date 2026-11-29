@@ -14,8 +14,8 @@ class Goal(models.Model):
         on_delete=models.CASCADE,
         related_name="goals",
     )
-    goal_name = models.CharField(max_length=255)
-    goal_desc = models.TextField(blank=True)
+    title = models.CharField(max_length=255)
+    desc = models.TextField(blank=True)
     target_date = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -42,8 +42,8 @@ class Milestone(models.Model):
         null=True,
         blank=True,
     )
-    milestone_title = models.CharField(max_length=255)
-    milestone_desc = models.TextField(blank=True)
+    title = models.CharField(max_length=255)
+    desc = models.TextField(blank=True)
     target_date = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -75,8 +75,8 @@ class TaskList(models.Model):
         blank=True,
     )
     # room_id = models.IntegerField(null=True, blank=True)
-    tasklist_title = models.CharField(max_length=255)
-    tasklist_desc = models.TextField(blank=True)
+    title = models.CharField(max_length=255)
+    desc = models.TextField(blank=True)
     tasklist_type = models.CharField(
         max_length=20,
         choices=TypeChoices.choices,
@@ -99,11 +99,9 @@ class Task(models.Model):
         TODO = "TODO", "To Do"
         IN_PROGRESS = "IN_PROGRESS", "In Progress"
         DONE = "DONE", "Done"
-
-    task_id = models.AutoField(primary_key=True)
     tasklist = models.ForeignKey( TaskList, on_delete=models.CASCADE, related_name="tasks",)
-    task_title = models.CharField(max_length=255)
-    task_desc = models.TextField(blank=True)
+    title = models.CharField(max_length=255)
+    desc = models.TextField(blank=True)
     is_completed = models.BooleanField(default=False)
     task_status = models.CharField(
         max_length=20,

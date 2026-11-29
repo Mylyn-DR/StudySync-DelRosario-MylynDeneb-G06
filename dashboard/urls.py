@@ -1,5 +1,5 @@
 from django.urls import path
-from .views import AdminDashboardView, DashboardRedirectView, StudentDashboardView
+from .views import AdminDashboardView, DashboardRedirectView, UserDashboardView
 
 urlpatterns = [
     path("", DashboardRedirectView.as_view(), name="dashboard"),
