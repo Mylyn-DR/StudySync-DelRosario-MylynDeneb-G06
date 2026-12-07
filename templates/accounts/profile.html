@@ -1,31 +1,51 @@
 {% extends "base.html" %}
 
 {% block content %}
-<h2>My Profile</h2>
+<div class="notebook-spread">
+  <!-- Left Page: Student ID & Current Profile Details -->
+  <div class="page-left">
+    <div>
+      <div class="brand-stamp">StudySync // Student ID</div>
 
-{% if user.profile.pf_picture %}
-    <img src="{{ user.profile.pf_picture.url }}" alt="Profile Picture" width="120" height="120" style="border-radius: 50%; object-fit: cover;">
-{% else %}
-    <p><em>No profile photo uploaded yet.</em></p>
-{% endif %}
+      <div class="id-photo-frame">
+        {% if user.profile.pf_picture %}
+          <img src="{{ user.profile.pf_picture.url }}" alt="{{ user.username }}">
+        {% else %}
+          <div class="id-photo-placeholder">NO PHOTO</div>
+        {% endif %}
+        <div style="font-size:0.7rem; margin-top:6px; color:var(--ink-muted);">@{{ user.username }}</div>
+      </div>
 
-<ul>
-    <li><strong>Username:</strong> {{ user.username }}</li>
-    <li><strong>Role:</strong> {{ user.get_role_display }}</li>
-    <li><strong>Email:</strong> {{ user.email }}</li>
-    <li><strong>Status:</strong> {{ user.profile.status|default:"Not set" }}</li>
-    <li><strong>Bio:</strong> {{ user.profile.bio|default:"No bio yet" }}</li>
-</ul>
+      <h1 style="font-size:1.55rem; margin-bottom:6px;">
+        {{ user.get_full_name|default:user.username }}
+      </h1>
+      <span class="status-pill">{{ user.get_role_display }}</span>
+      <span class="status-pill" style="margin-left:4px;">{{ user.profile.status|default:"Active" }}</span>
 
-<hr>
-<h3>Edit Profile</h3>
-<!-- enctype="multipart/form-data" is required for profile photo uploads -->
-<form method="post" enctype="multipart/form-data">
-    {% csrf_token %}
-    {{ u_form.as_p }}
-    {{ p_form.as_p }}
-    <button type="submit">Save Changes</button>
-</form>
+      <ul class="feature-notes" style="margin-top:18px;">
+        <li><strong>Email:</strong> {{ user.email }}</li>
+        <li><strong>Status:</strong> {{ user.profile.status|default:"Not set" }}</li>
+        <li><strong>Bio:</strong> {{ user.profile.bio|default:"No study bio written yet." }}</li>
+      </ul>
+    </div>
 
-<p><a href="{% url 'dashboard' %}">← Back to Dashboard</a></p>
+    <div class="bag-tag" style="display:flex; justify-content:space-between; align-items:center;">
+      <span>MEMBER SINCE {{ user.created_at|date:"M Y"|upper }}</span>
+      <a href="{% url 'dashboard' %}" style="color:var(--accent-red); font-weight:bold; text-decoration:none;">&larr; Dashboard</a>
+    </div>
+  </div>
+
+  <!-- Right Page: Ruled Update Form -->
+  <div class="page-right">
+    <span class="bookmark-tab">Dossier // Update</span>
+    <h2>Edit Profile</h2>
+
+    <form method="post" enctype="multipart/form-data" class="notebook-form">
+      {% csrf_token %}
+      {{ u_form.as_p }}
+      {{ p_form.as_p }}
+      <button type="submit" class="btn-stamp">Save Changes</button>
+    </form>
+  </div>
+</div>
 {% endblock %}

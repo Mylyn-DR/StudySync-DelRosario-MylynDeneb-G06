@@ -1,19 +1,53 @@
 {% extends "base.html" %}
+
 {% block content %}
-<h2>Student Dashboard</h2>
-<p>Welcome back, <strong>{{ user.first_name|default:user.username }}</strong>!</p>
+<div class="notebook-sheet">
+  <div class="sheet-header">
+    <div>
+      <span class="bookmark-tab">Student Desk // {{ user.get_role_display }}</span>
+      <h2>Welcome back, {{ user.first_name|default:user.username }}!</h2>
+    </div>
+    <div>
+      <span class="status-pill">Status: {{ user.profile.status|default:"Ready to study" }}</span>
+    </div>
+  </div>
 
-<nav>
-    <strong>Student Menu:</strong>
-    <a href="{% url 'user_dashboard' %}">My Study Home</a> |
-    <a href="{% url 'goal_list' %}">Goals & Milestones ({{ goal_count }} Goals, {{ milestone_count }} Milestones)</a> |
-    <a href="{% url 'tasklist_list' %}">Task Lists ({{ tasklist_count }} Lists, {{ pending_task_count }} Pending Tasks)</a>
-</nav>
-<hr>
+  <div class="index-grid">
+    <div class="index-card">
+      <div>
+        <div class="card-label">Goals & Milestones</div>
+        <div class="card-stat">{{ goal_count }} Goals &bull; {{ milestone_count }} Milestones</div>
+      </div>
+      <a href="{% url 'goal_list' %}" class="btn-link">Open Goals &rarr;</a>
+    </div>
 
-<ul>
-    <li><strong>Role:</strong> {{ user.get_role_display }}</li>
-    <li><strong>Email:</strong> {{ user.email }}</li>
-    <li><strong>Bio:</strong> {{ user.profile.bio|default:"No bio added yet." }}</li>
-</ul>
+    <div class="index-card">
+      <div>
+        <div class="card-label">Personal Task Lists</div>
+        <div class="card-stat">{{ tasklist_count }} Lists &bull; {{ pending_task_count }} Pending</div>
+      </div>
+      <a href="{% url 'tasklist_list' %}" class="btn-link">Open Tasks &rarr;</a>
+    </div>
+
+    <div class="index-card">
+      <div>
+        <div class="card-label">Quick Actions</div>
+        <p style="font-size:0.82rem; margin:8px 0 12px 0; color:var(--ink-muted);">
+          Jot down a new target or daily checklist.
+        </p>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <a href="{% url 'goal_create' %}" class="btn-link red">+ Goal</a>
+        <a href="{% url 'tasklist_create' %}" class="btn-link red">+ Task List</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="index-card" style="background: rgba(255, 253, 247, 0.85);">
+    <div class="card-label" style="margin-bottom:8px;">Student Notebook Dossier</div>
+    <p style="margin:4px 0; font-size:0.88rem;"><strong>Handle:</strong> @{{ user.username }} ({{ user.email }})</p>
+    <p style="margin:4px 0 12px 0; font-size:0.88rem;"><strong>Study Bio:</strong> {{ user.profile.bio|default:"No bio added yet." }}</p>
+    <a href="{% url 'profile' %}" class="btn-link">Edit Profile &amp; Photo</a>
+  </div>
+</div>
 {% endblock %}
