@@ -13,7 +13,7 @@ class GoalForm(forms.ModelForm):
         model = Goal
         fields = ["title", "desc", "target_date", "visibility"]
 
-    def clean_goal_title(self):
+    def clean_title(self):
         title = self.cleaned_data.get("title", "").strip()
         if not title:
             raise forms.ValidationError("Title cannot be blank.")
@@ -41,7 +41,7 @@ class MilestoneForm(forms.ModelForm):
             self.fields["goal"].queryset = Goal.objects.filter(user=user)
         self.fields["goal"].empty_label = "No parent goal (Standalone Milestone)"
 
-    def clean_milestone_title(self):
+    def clean_title(self):
         title = self.cleaned_data.get("title", "").strip()
         if not title:
             raise forms.ValidationError("Title cannot be blank.")
@@ -58,7 +58,7 @@ class TaskListForm(forms.ModelForm):
             self.fields["milestone"].queryset = Milestone.objects.filter(user=user)
         self.fields["milestone"].empty_label = "Standalone Task List (No Milestone)"
 
-    def clean_tasklist_title(self):
+    def clean_title(self):
         title = self.cleaned_data.get("title", "").strip()
         if not title:
             raise forms.ValidationError("Title cannot be blank.")
@@ -69,7 +69,7 @@ class TaskForm(forms.ModelForm):
         model = Task
         fields = ["title", "desc", "task_status", "is_completed"]
 
-    def clean_task_title(self):
+    def clean_title(self):
         title = self.cleaned_data.get("title", "").strip()
         if not title:
             raise forms.ValidationError("Title cannot be blank.")
