@@ -1,5 +1,4 @@
 from django.conf import settings
-from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 
@@ -58,9 +57,10 @@ class Milestone(models.Model):
 
 
 class TaskList(models.Model):
-    class TypeChoices(models.TextChoices):
-        ROOM = "ROOM", "Room"
-        PERSONAL = "PERSONAL", "Personal"
+    # for future implementation
+    # class TypeChoices(models.TextChoices):
+    #     ROOM = "ROOM", "Room"
+    #     PERSONAL = "PERSONAL", "Personal"
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -77,11 +77,11 @@ class TaskList(models.Model):
     # room_id = models.IntegerField(null=True, blank=True)
     title = models.CharField(max_length=255)
     desc = models.TextField(blank=True)
-    tasklist_type = models.CharField(
-        max_length=20,
-        choices=TypeChoices.choices,
-        default=TypeChoices.PERSONAL,
-    )
+    # tasklist_type = models.CharField(
+    #     max_length=20,
+    #     choices=TypeChoices.choices,
+    #     default=TypeChoices.PERSONAL,
+    # )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     visibility = models.CharField(

@@ -137,5 +137,5 @@ def toggle_task(request, pk):
     task.is_completed = not task.is_completed
     task.task_status = Task.StatusChoices.DONE if task.is_completed else Task.StatusChoices.TODO
     task.save()
-    messages.success(request, f"Marked '{task.task_title}' as {'Done' if task.is_completed else 'To Do'}.")
+    messages.success(request, f"Marked '{task.title}' as {'Done' if task.is_completed else 'To Do'}.")
     return redirect("tasklist_list")

@@ -1,20 +1,56 @@
 {% extends "base.html" %}
 
 {% block content %}
-<h2>Administrator Dashboard</h2>
-<p>Welcome, Admin <strong>{{ user.username }}</strong>!</p>
+<div class="notebook-sheet">
+  <div class="sheet-header">
+    <div>
+      <span class="bookmark-tab">Admin Ledger // {{ user.get_role_display }}</span>
+      <h2>System Overview</h2>
+    </div>
+    <div>
+      <a href="/admin/" class="btn-link red">Django Admin Panel &rarr;</a>
+    </div>
+  </div>
 
-<nav>
-    <strong>Admin Menu:</strong>
-    <a href="{% url 'admin_dashboard' %}">System Overview</a> |
-    <a href="/admin/">Django Admin Database</a>
-</nav>
-<hr>
+  <div class="index-grid">
+    <div class="index-card">
+      <div class="card-label">Registered Accounts</div>
+      <div class="card-stat">{{ total_users }} Users</div>
+    </div>
+    {% if total_goals is not None %}
+    <div class="index-card">
+      <div class="card-label">Platform Goals</div>
+      <div class="card-stat">{{ total_goals }} Goals</div>
+    </div>
+    {% endif %}
+    {% if total_milestones is not None %}
+    <div class="index-card">
+      <div class="card-label">Platform Milestones</div>
+      <div class="card-stat">{{ total_milestones }} Milestones</div>
+    </div>
+    {% endif %}
+  </div>
 
-<p><strong>Total Registered Users:</strong> {{ total_users }}</p>
-<ul>
-    {% for u in users %}
-        <li>{{ u.username }} ({{ u.email }}) — Role: {{ u.get_role_display }}</li>
-    {% endfor %}
-</ul>
+  <h3 style="font-family:Georgia, serif; margin-bottom:8px;">User Directory</h3>
+  <table class="ledger-table">
+    <thead>
+      <tr>
+        <th>Username</th>
+        <th>Email</th>
+        <th>Role</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for u in users %}
+        <tr>
+          <td><strong>{{ u.username }}</strong></td>
+          <td>{{ u.email }}</td>
+          <td><span class="status-pill">{{ u.get_role_display }}</span></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="3">No users registered yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
 {% endblock %}
