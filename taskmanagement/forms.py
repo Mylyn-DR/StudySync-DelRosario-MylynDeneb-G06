@@ -20,7 +20,7 @@ class GoalForm(forms.ModelForm):
         return title
 
     def clean_target_date(self):
-        target_date = self.cleaned_data.get("date")
+        target_date = self.cleaned_data.get("target_date")
         if target_date and target_date < timezone.now():
             raise forms.ValidationError("Target date cannot be in the past.")
         return target_date
@@ -50,7 +50,7 @@ class MilestoneForm(forms.ModelForm):
 class TaskListForm(forms.ModelForm):
     class Meta:
         model = TaskList
-        fields = ["milestone", "title", "desc", "tasklist_type", "visibility"]
+        fields = ["milestone", "title", "desc", "visibility"]
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
