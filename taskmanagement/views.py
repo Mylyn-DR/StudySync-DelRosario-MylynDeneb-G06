@@ -11,16 +11,26 @@ from .models import Goal, Milestone, Task, TaskList
 
 class GoalListView(LoginRequiredMixin, ListView):
     model = Goal
-    template_name = "taskmanagement/goal_list.html"
+    template_name = "planner/goal_list.html"
     context_object_name = "goals"
 
     def get_queryset(self):
         return Goal.objects.filter(user=self.request.user).prefetch_related("milestones").order_by("-created_at")
 
     def get_context_data(self, **kwargs):
-        ctx = super().get_context_data(**kwargs)
-        ctx["standalone_milestones"] = Milestone.objects.filter(user=self.request.user, goal__isnull=True).order_by("-created_at")
-        return ctx
+        context = super().get_context_data(**kwargs)
+        context["milestones"] = (
+            Milestone.objects.filter(user=self.request.user)
+            .select_related("goal")
+            .order_by("-created_at")
+        )
+        context["tasklists"] = (
+            TaskList.objects.filter(user=self.request.user)
+            .select_related("milestone")
+            .prefetch_related("tasks")
+            .order_by("-created_at")
+        )
+        return context
 
 class GoalCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
     model, form_class, template_name = Goal, GoalForm, "taskmanagement/goal_form.html"

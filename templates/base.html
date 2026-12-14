@@ -31,8 +31,12 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
+      justify-content: flex-start; /* Pins content to the top instead of vertically centering */
       padding: 24px;
+    }
+
+    body.logged-in {
+      justify-content: flex-start;
     }
 
     /* Optional minimal navbar only when logged in */
@@ -449,9 +453,125 @@
       font-size: 0.72rem;
       color: var(--ink-muted);
     }
+    /* Unified Planner Layout with Left Index Tabs */
+    .planner-spread {
+      display: flex;
+      flex-wrap: wrap;
+      width: 100%;
+      max-width: 920px;
+      background-color: var(--paper-bg);
+      border: 3px solid var(--ink-dark);
+      border-radius: 6px 14px 14px 6px;
+      box-shadow: 10px 12px 0 rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+      min-height: 480px;
+    }
+
+    .planner-sidebar {
+      flex: 0 0 210px;
+      background-color: var(--paper-left);
+      border-right: 2px dashed var(--bag-stitch);
+      padding: 28px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .sidetab-btn {
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      background: #fffdf7;
+      border: 1.5px solid var(--ink-dark);
+      box-shadow: 2px 2px 0 var(--ink-dark);
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: bold;
+      color: var(--ink-dark);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .sidetab-btn:hover {
+      background: #f2ead9;
+    }
+
+    .sidetab-btn.active {
+      background: var(--accent-red);
+      color: #fff;
+      transform: translateX(4px);
+    }
+
+    .planner-main {
+      flex: 1 1 500px;
+      position: relative;
+      background-color: var(--paper-bg);
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 27px,
+        var(--paper-line) 28px
+      );
+      padding: 32px 32px 32px 46px;
+    }
+
+    .planner-main::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 28px;
+      width: 1px;
+      background-color: var(--margin-red);
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .entry-card {
+      background: rgba(255, 253, 247, 0.88);
+      border: 1.5px solid var(--ink-dark);
+      box-shadow: 3px 3px 0 var(--bag-stitch);
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+
+    .entry-card h3 {
+      font-family: Georgia, "Times New Roman", serif;
+      margin: 0 0 6px 0;
+      font-size: 1.15rem;
+    }
+
+    .task-item-list {
+      list-style: none;
+      padding: 8px 0 0 0;
+      margin: 8px 0 0 0;
+      border-top: 1px dashed var(--ink-muted);
+    }
+
+    .task-item-list li {
+      padding: 5px 0;
+      font-size: 0.86rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px dotted var(--paper-line);
+    }
+
+    @media (max-width: 700px) {
+      .planner-sidebar {
+        flex: 1 1 100%;
+        flex-direction: row;
+        border-right: none;
+        border-bottom: 2px dashed var(--bag-stitch);
+      }
+      .sidetab-btn.active { transform: none; }
+    }
   </style>
 </head>
-<body>
+<body class="{% if user.is_authenticated %}logged-in{% endif %}">
   {% if user.is_authenticated %}
     <nav class="top-nav">
       <div>
