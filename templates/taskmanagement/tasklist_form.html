@@ -1,5 +1,19 @@
 {% extends "base.html" %}
+
 {% block content %}
-<h2>{% if object %}Edit{% else %}Create{% endif %} Task List</h2>
-<form method="post">{% csrf_token %}{{ form.as_p }}<button type="submit">Save</button> <a href="{% url 'tasklist_list' %}">Cancel</a></form>
+<div class="notebook-sheet" style="max-width: 620px;">
+  <div class="sheet-header">
+    <div>
+      <span class="bookmark-tab">Planner // New Checklist</span>
+      <h2>{% if object %}Edit Task List{% else %}New Task List{% endif %}</h2>
+    </div>
+    <a href="{% url 'goal_list' %}" class="btn-link">&larr; Back</a>
+  </div>
+
+  <form method="post" class="notebook-form">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit" class="btn-stamp">Save Task List</button>
+  </form>
+</div>
 {% endblock %}

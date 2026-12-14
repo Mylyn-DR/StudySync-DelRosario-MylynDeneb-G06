@@ -18,7 +18,7 @@
 
     <button type="button" class="sidetab-btn" onclick="switchPlannerTab('tasks', this)">
       <span>Tasks</span>
-      <span>{{ tasklists|length }}</span>
+      <span>{{ custom_tasklists|length }}</span>
     </button>
 
     <div style="margin-top:auto; padding-top:14px; border-top:1px dashed var(--ink-muted); font-size:0.75rem; color:var(--ink-muted);">
@@ -35,16 +35,17 @@
           <span class="bookmark-tab">Section 01 // Broad Targets</span>
           <h2>My Goals</h2>
         </div>
+        <a href="{% url 'goal_create' %}" class="btn-link red">+ Add Goal</a>
       </div>
 
       {% for goal in goals %}
         <div class="entry-card">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
-            <h3>{{ goal.goal_name }}</h3>
+            <h3>{{ goal.title }}</h3>
             <span class="status-pill">{{ goal.get_visibility_display }}</span>
           </div>
           <p style="font-size:0.86rem; color:var(--ink-muted); margin:4px 0 8px 0;">
-            {{ goal.goal_desc|default:"No description written." }}
+            {{ goal.desc|default:"No description written." }}
           </p>
           <div style="font-size:0.78rem; color:var(--ink-dark);">
             <strong>Milestones linked:</strong> {{ goal.milestones.count }}
@@ -54,7 +55,7 @@
           </div>
         </div>
       {% empty %}
-        <p style="color:var(--ink-muted);">No goals recorded in this notebook yet.</p>
+        <p style="color:var(--ink-muted);">No goals recorded yet. Click <strong>+ Add Goal</strong> at the top right.</p>
       {% endfor %}
     </div>
 
@@ -65,21 +66,22 @@
           <span class="bookmark-tab">Section 02 // Checkpoints</span>
           <h2>My Milestones</h2>
         </div>
+        <a href="{% url 'milestone_create' %}" class="btn-link red">+ Add Milestone</a>
       </div>
 
       {% for m in milestones %}
         <div class="entry-card">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
-            <h3>{{ m.milestone_title }}</h3>
+            <h3>{{ m.title }}</h3>
             <span class="status-pill">{{ m.progress }}% Done</span>
           </div>
           {% if m.goal %}
             <div style="font-size:0.78rem; color:var(--accent-red); font-weight:bold; margin-bottom:4px;">
-              Goal: {{ m.goal.goal_name }}
+              Goal: {{ m.goal.title }}
             </div>
           {% endif %}
           <p style="font-size:0.86rem; color:var(--ink-muted); margin:4px 0 8px 0;">
-            {{ m.milestone_desc|default:"No checkpoint notes." }}
+            {{ m.desc|default:"No checkpoint notes." }}
           </p>
           <div style="font-size:0.78rem;">
             <span class="status-pill">{{ m.get_visibility_display }}</span>
@@ -89,34 +91,63 @@
           </div>
         </div>
       {% empty %}
-        <p style="color:var(--ink-muted);">No milestones recorded in this notebook yet.</p>
+        <p style="color:var(--ink-muted);">No milestones recorded yet. Click <strong>+ Add Milestone</strong> at the top right.</p>
       {% endfor %}
     </div>
 
-    <!-- TAB 3: TASKS (GROUPED BY TASKLIST) -->
+    <!-- TAB 3: TASKS (DEFAULT LOOSE TASKS + BOXED TASK LISTS) -->
     <div id="panel-tasks" class="tab-panel">
       <div class="sheet-header">
         <div>
           <span class="bookmark-tab">Section 03 // Checklists</span>
-          <h2>Tasks by Task List</h2>
+          <h2>Tasks &amp; Task Lists</h2>
         </div>
+        <a href="{% url 'tasklist_create' %}" class="btn-link red">+ Add Task List</a>
       </div>
 
-      {% for tl in tasklists %}
+      <!-- Default TaskList (No square card box — loose scratchpad style) -->
+      <div class="loose-task-sheet">
+        <div class="loose-task-header">
+          <div>
+            <h3>Unsorted Tasks (No List Yet)</h3>
+            <span style="font-size:0.75rem; color:var(--ink-muted);">Quick tasks waiting to be organized into a list</span>
+          </div>
+          <a href="{% url 'task_create' default_tasklist.pk %}" class="btn-mini-add">+ Add Task</a>
+        </div>
+
+        <ul class="task-item-list" style="border-top:none; margin-top:4px;">
+          {% for t in default_tasklist.tasks.all %}
+            <li>
+              <span>
+                {% if t.is_completed %}
+                  &#9745; <s style="color:var(--ink-muted);">{{ t.title }}</s>
+                {% else %}
+                  &#9744; <strong>{{ t.title }}</strong>
+                {% endif %}
+              </span>
+              <span class="status-pill" style="font-size:0.7rem;">{{ t.get_task_status_display }}</span>
+            </li>
+          {% empty %}
+            <li style="color:var(--ink-muted); font-style:italic;">No unsorted tasks right now.</li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      <!-- Custom TaskLists (With square index-card border) -->
+      {% for tl in custom_tasklists %}
         <div class="entry-card">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
-            <h3>{{ tl.tasklist_title }}</h3>
-            <span class="status-pill">{{ tl.get_tasklist_type_display }}</span>
+            <a href="{% url 'task_create' tl.pk %}" class="btn-mini-add">+ Add Task</a>
           </div>
 
           {% if tl.milestone %}
-            <div style="font-size:0.78rem; color:var(--accent-red); font-weight:bold; margin-bottom:4px;">
-              Milestone: {{ tl.milestone.milestone_title }}
+            <div style="font-size:0.78rem; color:var(--accent-red); font-weight:bold; margin-top:6px;">
+              Milestone: {{ tl.milestone.title }}
             </div>
           {% endif %}
 
           {% if tl.tasklist_desc %}
-            <p style="font-size:0.84rem; color:var(--ink-muted); margin:4px 0;">{{ tl.tasklist_desc }}</p>
+            <p style="font-size:0.84rem; color:var(--ink-muted); margin:6px 0 0 0;">{{ tl.desc }}</p>
           {% endif %}
 
           <ul class="task-item-list">
@@ -124,9 +155,9 @@
               <li>
                 <span>
                   {% if t.is_completed %}
-                    &#9745; <s style="color:var(--ink-muted);">{{ t.task_title }}</s>
+                    &#9745; <s style="color:var(--ink-muted);">{{ t.title }}</s>
                   {% else %}
-                    &#9744; <strong>{{ t.task_title }}</strong>
+                    &#9744; <strong>{{ t.title }}</strong>
                   {% endif %}
                 </span>
                 <span class="status-pill" style="font-size:0.7rem;">{{ t.get_task_status_display }}</span>
@@ -137,7 +168,7 @@
           </ul>
         </div>
       {% empty %}
-        <p style="color:var(--ink-muted);">No task lists recorded in this notebook yet.</p>
+        <p style="color:var(--ink-muted);">No custom task lists yet. Click <strong>+ Add Task List</strong> at the top right to create one.</p>
       {% endfor %}
     </div>
   </section>

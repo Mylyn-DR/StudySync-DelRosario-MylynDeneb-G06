@@ -11,7 +11,7 @@ from .models import Goal, Milestone, Task, TaskList
 
 class GoalListView(LoginRequiredMixin, ListView):
     model = Goal
-    template_name = "planner/goal_list.html"
+    template_name = "taskmanagement/goal_list.html"
     context_object_name = "goals"
 
     def get_queryset(self):
@@ -24,8 +24,19 @@ class GoalListView(LoginRequiredMixin, ListView):
             .select_related("goal")
             .order_by("-created_at")
         )
-        context["tasklists"] = (
+
+        # Ensure the user always has a Default TaskList for quick/unsorted tasks
+        default_tl, _ = TaskList.objects.get_or_create(
+            user=self.request.user,
+            title="General / Unsorted",
+            defaults={
+                "desc": "Loose tasks not yet assigned to a specific task list.",
+            },
+        )
+        context["default_tasklist"] = default_tl
+        context["custom_tasklists"] = (
             TaskList.objects.filter(user=self.request.user)
+            .exclude(pk=default_tl.pk)
             .select_related("milestone")
             .prefetch_related("tasks")
             .order_by("-created_at")

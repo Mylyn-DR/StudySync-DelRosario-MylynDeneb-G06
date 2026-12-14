@@ -31,11 +31,12 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: flex-start; /* Pins content to the top instead of vertically centering */
+      justify-content: center;
       padding: 24px;
     }
 
     body.logged-in {
+      margin-top: 50px;
       justify-content: flex-start;
     }
 
@@ -569,6 +570,46 @@
       }
       .sidetab-btn.active { transform: none; }
     }
+    /* Default TaskList: Unboxed / Loose Scratchpad look */
+    .loose-task-sheet {
+      padding: 12px 6px 18px 6px;
+      margin-bottom: 22px;
+      border-bottom: 2px dashed var(--ink-muted);
+      background: transparent;
+    }
+
+    .loose-task-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .loose-task-header h3 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      margin: 0;
+      font-size: 1.15rem;
+      color: var(--ink-muted);
+    }
+
+    .btn-mini-add {
+      display: inline-block;
+      padding: 4px 10px;
+      background: var(--paper-left);
+      color: var(--ink-dark);
+      border: 1px dashed var(--ink-dark);
+      text-decoration: none;
+      font-size: 0.75rem;
+      font-weight: bold;
+      text-transform: uppercase;
+    }
+
+    .btn-mini-add:hover {
+      background: var(--accent-green);
+      color: #fff;
+      border-style: solid;
+    }
   </style>
 </head>
 <body class="{% if user.is_authenticated %}logged-in{% endif %}">
@@ -576,8 +617,7 @@
     <nav class="top-nav">
       <div>
         <a href="{% url 'dashboard' %}">Dashboard</a>
-        <a href="{% url 'goal_list' %}">Goals & Milestones</a>
-        <a href="{% url 'tasklist_list' %}">Task Lists</a>
+        <a href="{% url 'goal_list' %}">Your Tasks</a>
         <a href="{% url 'profile' %}">My Profile</a>
       </div>
       <form method="post" action="{% url 'logout' %}" style="margin:0;">
