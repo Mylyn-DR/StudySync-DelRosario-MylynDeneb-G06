@@ -11,7 +11,7 @@ from .models import Goal, Milestone, Task, TaskList
 
 class GoalListView(LoginRequiredMixin, ListView):
     model = Goal
-    template_name = "taskmanagement/goal_list.html"
+    template_name = "planner/goal_list.html"
     context_object_name = "goals"
 
     def get_queryset(self):
