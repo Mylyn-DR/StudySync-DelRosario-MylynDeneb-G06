@@ -117,15 +117,42 @@
 
         <ul class="task-item-list" style="border-top:none; margin-top:4px;">
           {% for t in default_tasklist.tasks.all %}
-            <li>
-              <span>
-                {% if t.is_completed %}
-                  &#9745; <s style="color:var(--ink-muted);">{{ t.title }}</s>
-                {% else %}
-                  &#9744; <strong>{{ t.title }}</strong>
-                {% endif %}
-              </span>
-              <span class="status-pill" style="font-size:0.7rem;">{{ t.get_task_status_display }}</span>
+            <li class="task-row">
+              <div class="task-left">
+                <form method="post" action="{% url 'task_toggle' t.pk %}" style="margin:0;">
+                  {% csrf_token %}
+                  <button type="submit" class="task-checkbox-btn" title="Toggle complete">
+                    {% if t.is_completed %}&#9745;{% else %}&#9744;{% endif %}
+                  </button>
+                </form>
+                <span>
+                  {% if t.is_completed %}
+                    <s style="color:var(--ink-muted);">{{ t.title }}</s>
+                  {% else %}
+                    <strong>{{ t.title }}</strong>
+                  {% endif %}
+                </span>
+              </div>
+
+              <div class="task-right">
+                <form method="post" action="{% url 'task_update_status' t.pk %}" style="margin:0;">
+                  {% csrf_token %}
+                  <select name="task_status" class="status-select" onchange="this.form.submit()">
+                    {% for value, label in t.StatusChoices.choices %}
+                      <option value="{{ value }}" {% if t.task_status == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                  </select>
+                </form>
+
+                <button type="button"
+                        class="trash-btn"
+                        title="Delete task"
+                        data-delete-url="{% url 'task_delete' t.pk %}"
+                        data-task-title="{{ t.title }}"
+                        onclick="openDeleteModal(this)">
+                  &#128465;
+                </button>
+              </div>
             </li>
           {% empty %}
             <li style="color:var(--ink-muted); font-style:italic;">No unsorted tasks right now.</li>
@@ -152,19 +179,46 @@
 
           <ul class="task-item-list">
             {% for t in tl.tasks.all %}
-              <li>
+            <li class="task-row">
+              <div class="task-left">
+                <form method="post" action="{% url 'task_toggle' t.pk %}" style="margin:0;">
+                  {% csrf_token %}
+                  <button type="submit" class="task-checkbox-btn" title="Toggle complete">
+                    {% if t.is_completed %}&#9745;{% else %}&#9744;{% endif %}
+                  </button>
+                </form>
                 <span>
                   {% if t.is_completed %}
-                    &#9745; <s style="color:var(--ink-muted);">{{ t.title }}</s>
+                    <s style="color:var(--ink-muted);">{{ t.title }}</s>
                   {% else %}
-                    &#9744; <strong>{{ t.title }}</strong>
+                    <strong>{{ t.title }}</strong>
                   {% endif %}
                 </span>
-                <span class="status-pill" style="font-size:0.7rem;">{{ t.get_task_status_display }}</span>
-              </li>
-            {% empty %}
-              <li style="color:var(--ink-muted); font-style:italic;">No tasks inside this task list yet.</li>
-            {% endfor %}
+              </div>
+
+              <div class="task-right">
+                <form method="post" action="{% url 'task_update_status' t.pk %}" style="margin:0;">
+                  {% csrf_token %}
+                  <select name="task_status" class="status-select" onchange="this.form.submit()">
+                    {% for value, label in t.StatusChoices.choices %}
+                      <option value="{{ value }}" {% if t.task_status == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                  </select>
+                </form>
+
+                <button type="button"
+                        class="trash-btn"
+                        title="Delete task"
+                        data-delete-url="{% url 'task_delete' t.pk %}"
+                        data-task-title="{{ t.task_title }}"
+                        onclick="openDeleteModal(this)">
+                  &#128465;
+                </button>
+              </div>
+            </li>
+          {% empty %}
+            <li style="color:var(--ink-muted); font-style:italic;">No unsorted tasks right now.</li>
+          {% endfor %}
           </ul>
         </div>
       {% empty %}
@@ -174,6 +228,25 @@
   </section>
 </div>
 
+<!-- Delete Task Confirmation Modal -->
+<div id="delete-modal" class="modal-backdrop">
+  <div class="modal-card">
+    <span class="bookmark-tab">Confirm Action</span>
+    <h3>Remove Task?</h3>
+    <p style="font-size:0.86rem; color:var(--ink-muted); margin:6px 0 0 0;">
+      Are you sure you want to permanently tear out <strong id="delete-task-name"></strong> from this list?
+    </p>
+
+    <form id="delete-task-form" method="post" action="">
+      {% csrf_token %}
+      <div class="modal-actions">
+        <button type="button" class="btn-mini-add" onclick="closeDeleteModal()">Cancel</button>
+        <button type="submit" class="btn-link red" style="cursor:pointer;">Delete Task</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <script>
   function switchPlannerTab(tabName, btn) {
     document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.remove('active'));
@@ -181,5 +254,16 @@
     document.getElementById('panel-' + tabName).classList.add('active');
     btn.classList.add('active');
   }
+  function openDeleteModal(actionUrl, taskTitle) {
+    document.getElementById('delete-task-form').action = actionUrl;
+    document.getElementById('delete-task-name').textContent = '"' + taskTitle + '"';
+    document.getElementById('delete-modal').classList.add('open');
+  }
+  function closeDeleteModal() {
+    document.getElementById('delete-modal').classList.remove('open');
+  }
+  document.getElementById('delete-modal').addEventListener('click', function (e) {
+    if (e.target === this) closeDeleteModal();
+  });
 </script>
 {% endblock %}

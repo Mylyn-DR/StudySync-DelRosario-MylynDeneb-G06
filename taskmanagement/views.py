@@ -160,3 +160,37 @@ def toggle_task(request, pk):
     task.save()
     messages.success(request, f"Marked '{task.title}' as {'Done' if task.is_completed else 'To Do'}.")
     return redirect("tasklist_list")
+
+@login_required
+@require_POST
+def task_toggle_complete(request, pk):
+    task = get_object_or_404(Task, pk=pk, tasklist__user=request.user)
+    task.is_completed = not task.is_completed
+    if task.is_completed:
+        task.task_status = Task.StatusChoices.DONE
+    elif task.task_status == Task.StatusChoices.DONE:
+        task.task_status = Task.StatusChoices.PENDING
+    task.save()
+    return redirect("goal_list")
+
+
+@login_required
+@require_POST
+def task_update_status(request, pk):
+    task = get_object_or_404(Task, pk=pk, tasklist__user=request.user)
+    new_status = request.POST.get("task_status")
+    valid_statuses = dict(Task.StatusChoices.choices)
+    if new_status in valid_statuses:
+        task.task_status = new_status
+        task.is_completed = (new_status == Task.StatusChoices.DONE)
+        task.save()
+    return redirect("goal_list")
+
+
+@login_required
+@require_POST
+def task_delete(request, pk):
+    task = get_object_or_404(Task, pk=pk, tasklist__user=request.user)
+    task.delete()
+    messages.success(request, f"Deleted task '{task.title}'.")
+    return redirect("goal_list")

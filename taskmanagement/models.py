@@ -97,7 +97,7 @@ class TaskList(models.Model):
 class Task(models.Model):
     class StatusChoices(models.TextChoices):
         TODO = "TODO", "To Do"
-        IN_PROGRESS = "IN_PROGRESS", "In Progress"
+        PENDING = "PENDING", "Pending"
         DONE = "DONE", "Done"
     tasklist = models.ForeignKey( TaskList, on_delete=models.CASCADE, related_name="tasks",)
     title = models.CharField(max_length=255)

@@ -31,7 +31,7 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: flex-start; /* Pins content to the top instead of vertically centering */
+      justify-content: center; /* Pins content to the top instead of vertically centering */
       padding: 24px;
     }
 
@@ -609,6 +609,124 @@
       background: var(--accent-green);
       color: #fff;
       border-style: solid;
+    }
+
+    /* Interactive Task Row */
+    .task-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 4px;
+      border-bottom: 1px dotted var(--paper-line);
+    }
+
+    .task-row:hover {
+      background: rgba(244, 239, 228, 0.7);
+    }
+
+    .task-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .task-checkbox-btn {
+      background: transparent;
+      border: none;
+      padding: 0;
+      font-size: 1.05rem;
+      line-height: 1;
+      cursor: pointer;
+      color: var(--ink-dark);
+    }
+
+    .task-checkbox-btn:hover {
+      color: var(--accent-red);
+    }
+
+    .task-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Status Pill styled as a clickable dropdown */
+    .status-select {
+      font-family: inherit;
+      font-size: 0.7rem;
+      font-weight: bold;
+      padding: 2px 6px;
+      border: 1px solid var(--ink-dark);
+      background: var(--paper-left);
+      color: var(--ink-dark);
+      cursor: pointer;
+      outline: none;
+    }
+
+    .status-select:hover,
+    .status-select:focus {
+      border-color: var(--accent-red);
+      background: #fffdf7;
+    }
+
+    /* Trashbin icon hidden until hover */
+    .trash-btn {
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      font-size: 0.9rem;
+      color: var(--ink-muted);
+      opacity: 0;
+      transition: opacity 0.15s ease, color 0.15s ease;
+      padding: 2px 4px;
+    }
+
+    .task-row:hover .trash-btn,
+    .trash-btn:focus {
+      opacity: 1;
+    }
+
+    .trash-btn:hover {
+      color: var(--accent-red);
+    }
+
+    /* Delete Confirmation Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(24, 18, 14, 0.65);
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 380px;
+      background: var(--paper-bg);
+      border: 3px solid var(--ink-dark);
+      box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.45);
+      padding: 22px 24px;
+    }
+
+    .modal-card h3 {
+      font-family: Georgia, "Times New Roman", serif;
+      margin: 0 0 8px 0;
+      font-size: 1.25rem;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 18px;
     }
   </style>
 </head>
