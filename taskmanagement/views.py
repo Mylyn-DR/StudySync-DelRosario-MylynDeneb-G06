@@ -5,9 +5,11 @@ from django.contrib.messages.views import SuccessMessageMixin
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
 from django.views.decorators.http import require_POST
+from django.http import JsonResponse
 from django.views.generic import CreateView, DeleteView, ListView, UpdateView
 from .forms import GoalForm, MilestoneForm, TaskForm, TaskListForm
 from .models import Goal, Milestone, Task, TaskList
+
 
 class GoalListView(LoginRequiredMixin, ListView):
     model = Goal
@@ -171,8 +173,15 @@ def task_toggle_complete(request, pk):
     elif task.task_status == Task.StatusChoices.DONE:
         task.task_status = Task.StatusChoices.PENDING
     task.save()
-    return redirect("goal_list")
 
+    if request.headers.get("x-requested-with") == "XMLHttpRequest":
+        return JsonResponse({
+            "ok": True,
+            "id": task.pk,
+            "is_completed": task.is_completed,
+            "task_status": task.task_status,
+        })
+    return redirect("goal_list")
 
 @login_required
 @require_POST
@@ -184,16 +193,28 @@ def task_update_status(request, pk):
         task.task_status = new_status
         task.is_completed = (new_status == Task.StatusChoices.DONE)
         task.save()
-    return redirect("goal_list")
 
+    if request.headers.get("x-requested-with") == "XMLHttpRequest":
+        return JsonResponse({
+            "ok": True,
+            "id": task.pk,
+            "is_completed": task.is_completed,
+            "task_status": task.task_status,
+        })
+    return redirect("goal_list")
 
 @login_required
 @require_POST
 def task_delete(request, pk):
     task = get_object_or_404(Task, pk=pk, tasklist__user=request.user)
+    deleted_id = task.pk
     task.delete()
+
+    if request.headers.get("x-requested-with") == "XMLHttpRequest":
+        return JsonResponse({"ok": True, "deleted_id": deleted_id})
     messages.success(request, f"Deleted task '{task.title}'.")
     return redirect("goal_list")
+
 
 @login_required
 @require_POST
@@ -201,9 +222,9 @@ def task_update_modal(request, pk):
     task = get_object_or_404(Task, pk=pk, tasklist__user=request.user)
     title = request.POST.get("title", "").strip()
     if title:
-        task.title = title  
+        task.title = title
 
-    task.desc = request.POST.get("desc", "").strip()  
+    task.desc = request.POST.get("desc", "").strip()
 
     new_status = request.POST.get("task_status")
     valid_statuses = dict(Task.StatusChoices.choices)
@@ -223,5 +244,14 @@ def task_update_modal(request, pk):
         task.target_date = target_date
 
     task.save()
+
+    if request.headers.get("x-requested-with") == "XMLHttpRequest":
+        return JsonResponse({
+            "ok": True,
+            "id": task.pk,
+            "title": task.title,
+            "is_completed": task.is_completed,
+            "task_status": task.task_status,
+        })
     messages.success(request, f"Updated task '{task.title}'.")
     return redirect("goal_list")
