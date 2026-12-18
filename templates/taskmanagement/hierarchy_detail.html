@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="notebook-sheet" style="max-width: 820px;">
+<div class="notebook-sheet" style="max-width: 860px;">
   <div class="sheet-header">
     <div>
       <span class="bookmark-tab">Hierarchy View</span>
@@ -14,64 +14,374 @@
     <a href="{% url 'goal_list' %}#tasks" class="btn-link">&larr; Back to Task Management</a>
   </div>
 
-  <div class="tree-view" style="font-family: monospace; line-height: 1.7;">
+  <style>
+    .tree-root, .tree-branch { list-style: none; padding-left: 0; margin: 0; }
+    .tree-branch { padding-left: 1.5rem; border-left: 1px dashed var(--ink-muted); margin-left: 0.55rem; }
+    .tree-row { display: flex; align-items: center; gap: 8px; padding: 6px 4px; }
+    .tree-check { margin: 0; cursor: pointer; }
+    .tree-edit-trigger {
+      background: none; border: none; padding: 2px 6px; text-align: left;
+      cursor: pointer; color: inherit; font: inherit; border-radius: 4px;
+    }
+    .tree-edit-trigger:hover { background: rgba(0, 0, 0, 0.05); text-decoration: underline; }
+    .tree-empty { color: var(--ink-muted); font-style: italic; padding: 4px 6px; font-size: 0.88rem; }
+  </style>
+
+  <ul class="tree-root">
     {% if hierarchy_kind == "goal" %}
-      <div class="tree-node"><strong>Goal:</strong> {{ focus_goal.title }}</div>
-      {% for m in focus_goal.milestones.all %}
-        <div class="tree-node" style="margin-left: 1.5rem;">
-          &rarr; <strong>Milestone:</strong> {{ m.title }} ({{ m.progress }}%)
+      <li>
+        <div class="tree-row">
+          <input type="checkbox" class="tree-check" onclick="event.stopPropagation();">
+          <button type="button" class="tree-edit-trigger"
+                  data-kind="goal"
+                  data-edit-url="{% url 'goal_update' focus_goal.pk %}"
+                  data-title="{{ focus_goal.title }}"
+                  data-desc="{{ focus_goal.desc|default:'' }}"
+                  data-visibility="{{ focus_goal.visibility }}"
+                  data-date="{{ focus_goal.target_date|date:'Y-m-d'|default:'' }}"
+                  onclick="openHierarchyModal(this)">
+            <strong>Goal:</strong> {{ focus_goal.title }}
+          </button>
         </div>
-        {% for tl in m.tasklists.all %}
-          <div class="tree-node" style="margin-left: 3.5rem;">
-            &rarr; <strong>TaskList:</strong> {{ tl.title }}
-          </div>
-          {% for t in tl.tasks.all %}
-            <div class="tree-node" style="margin-left: 5.5rem;">
-              &rarr; Task: {% if t.is_completed %}<s>{{ t.title }}</s>{% else %}{{ t.title }}{% endif %}
-              [{{ t.get_task_status_display }}]
-            </div>
+
+        <ul class="tree-branch">
+          {% for m in focus_goal.milestones.all %}
+            <li>
+              <div class="tree-row">
+                <input type="checkbox" class="tree-check" onclick="event.stopPropagation();">
+                <button type="button" class="tree-edit-trigger"
+                        data-kind="milestone"
+                        data-edit-url="{% url 'milestone_update' m.pk %}"
+                        data-title="{{ m.title }}"
+                        data-desc="{{ m.desc|default:'' }}"
+                        data-progress="{{ m.progress }}"
+                        data-visibility="{{ m.visibility }}"
+                        data-date="{{ m.target_date|date:'Y-m-d'|default:'' }}"
+                        onclick="openHierarchyModal(this)">
+                  <strong>Milestone:</strong> {{ m.title }} ({{ m.progress }}%)
+                </button>
+              </div>
+
+              <ul class="tree-branch">
+                {% for tl in m.tasklists.all %}
+                  <li>
+                    <div class="tree-row">
+                      <input type="checkbox" class="tree-check" onclick="event.stopPropagation();">
+                      <button type="button" class="tree-edit-trigger"
+                              data-kind="tasklist"
+                              data-edit-url="{% url 'tasklist_update' tl.pk %}"
+                              data-title="{{ tl.title }}"
+                              data-desc="{{ tl.desc|default:'' }}"
+                              onclick="openHierarchyModal(this)">
+                        <strong>TaskList:</strong> {{ tl.title }}
+                      </button>
+                    </div>
+
+                    <ul class="tree-branch">
+                      {% for t in tl.tasks.all %}
+                        <li class="tree-row">
+                          <form method="post" action="{% url 'task_toggle' t.pk %}" style="margin:0;" onclick="event.stopPropagation();">
+                            {% csrf_token %}
+                            <input type="checkbox" class="tree-check" {% if t.is_completed %}checked{% endif %}
+                                   onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()">
+                          </form>
+                          <button type="button" class="tree-edit-trigger"
+                                  data-kind="task"
+                                  data-edit-url="{% url 'task_update_modal' t.pk %}"
+                                  data-title="{{ t.title }}"
+                                  data-desc="{{ t.desc|default:'' }}"
+                                  data-status="{{ t.task_status }}"
+                                  data-completed="{% if t.is_completed %}true{% else %}false{% endif %}"
+                                  data-date="{{ t.target_date|date:'Y-m-d\TH:i'|default:'' }}"
+                                  onclick="openHierarchyModal(this)">
+                            Task: {% if t.is_completed %}<s>{{ t.title }}</s>{% else %}{{ t.title }}{% endif %}
+                            <span class="status-pill" style="font-size:0.7rem; margin-left:4px;">{{ t.get_task_status_display }}</span>
+                          </button>
+                        </li>
+                      {% empty %}
+                        <li class="tree-empty">(no tasks)</li>
+                      {% endfor %}
+                    </ul>
+                  </li>
+                {% empty %}
+                  <li class="tree-empty">(no task lists)</li>
+                {% endfor %}
+              </ul>
+            </li>
           {% empty %}
-            <div class="tree-node" style="margin-left: 5.5rem; color: var(--ink-muted);">(no tasks)</div>
+            <li class="tree-empty">(no milestones)</li>
           {% endfor %}
-        {% empty %}
-          <div class="tree-node" style="margin-left: 3.5rem; color: var(--ink-muted);">(no task lists)</div>
-        {% endfor %}
-      {% empty %}
-        <div class="tree-node" style="margin-left: 1.5rem; color: var(--ink-muted);">(no milestones)</div>
-      {% endfor %}
+        </ul>
+      </li>
 
     {% elif hierarchy_kind == "milestone" %}
       {% if goal %}
-        <div class="tree-node"><strong>Goal:</strong> <a href="{% url 'goal_hierarchy' goal.pk %}">{{ goal.title }}</a></div>
-      {% endif %}
-      <div class="tree-node" style="margin-left: 1.5rem;">&rarr; <strong>Milestone:</strong> {{ milestone.title }} ({{ milestone.progress }}%)</div>
-      {% for tl in tasklists %}
-        <div class="tree-node" style="margin-left: 3.5rem;">&rarr; <strong>TaskList:</strong> {{ tl.title }}</div>
-        {% for t in tl.tasks.all %}
-          <div class="tree-node" style="margin-left: 5.5rem;">
-            &rarr; Task: {% if t.is_completed %}<s>{{ t.title }}</s>{% else %}{{ t.title }}{% endif %}
+        <li>
+          <div class="tree-row">
+            <input type="checkbox" class="tree-check" onclick="event.stopPropagation();">
+            <button type="button" class="tree-edit-trigger"
+                    data-kind="goal"
+                    data-edit-url="{% url 'goal_update' goal.pk %}"
+                    data-title="{{ goal.title }}"
+                    data-desc="{{ goal.desc|default:'' }}"
+                    data-visibility="{{ goal.visibility }}"
+                    data-date="{{ goal.target_date|date:'Y-m-d'|default:'' }}"
+                    onclick="openHierarchyModal(this)">
+              <strong>Goal:</strong> {{ goal.title }}
+            </button>
           </div>
-        {% endfor %}
-      {% endfor %}
+          <ul class="tree-branch">
+      {% endif %}
+
+      <li>
+        <div class="tree-row">
+          <input type="checkbox" class="tree-check" onclick="event.stopPropagation();">
+          <button type="button" class="tree-edit-trigger"
+                  data-kind="milestone"
+                  data-edit-url="{% url 'milestone_update' milestone.pk %}"
+                  data-title="{{ milestone.title }}"
+                  data-desc="{{ milestone.desc|default:'' }}"
+                  data-progress="{{ milestone.progress }}"
+                  data-visibility="{{ milestone.visibility }}"
+                  data-date="{{ milestone.target_date|date:'Y-m-d'|default:'' }}"
+                  onclick="openHierarchyModal(this)">
+            <strong>Milestone:</strong> {{ milestone.title }} ({{ milestone.progress }}%)
+          </button>
+        </div>
+
+        <ul class="tree-branch">
+          {% for tl in tasklists %}
+            <li>
+              <div class="tree-row">
+                <input type="checkbox" class="tree-check" onclick="event.stopPropagation();">
+                <button type="button" class="tree-edit-trigger"
+                        data-kind="tasklist"
+                        data-edit-url="{% url 'tasklist_update' tl.pk %}"
+                        data-title="{{ tl.title }}"
+                        data-desc="{{ tl.desc|default:'' }}"
+                        onclick="openHierarchyModal(this)">
+                  <strong>TaskList:</strong> {{ tl.title }}
+                </button>
+              </div>
+              <ul class="tree-branch">
+                {% for t in tl.tasks.all %}
+                  <li class="tree-row">
+                    <form method="post" action="{% url 'task_toggle' t.pk %}" style="margin:0;" onclick="event.stopPropagation();">
+                      {% csrf_token %}
+                      <input type="checkbox" class="tree-check" {% if t.is_completed %}checked{% endif %}
+                             onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()">
+                    </form>
+                    <button type="button" class="tree-edit-trigger"
+                            data-kind="task"
+                            data-edit-url="{% url 'task_update_modal' t.pk %}"
+                            data-title="{{ t.title }}"
+                            data-desc="{{ t.desc|default:'' }}"
+                            data-status="{{ t.task_status }}"
+                            data-completed="{% if t.is_completed %}true{% else %}false{% endif %}"
+                            data-date="{{ t.target_date|date:'Y-m-d\TH:i'|default:'' }}"
+                            onclick="openHierarchyModal(this)">
+                      Task: {% if t.is_completed %}<s>{{ t.title }}</s>{% else %}{{ t.title }}{% endif %}
+                    </button>
+                  </li>
+                {% empty %}
+                  <li class="tree-empty">(no tasks)</li>
+                {% endfor %}
+              </ul>
+            </li>
+          {% empty %}
+            <li class="tree-empty">(no task lists)</li>
+          {% endfor %}
+        </ul>
+      </li>
+
+      {% if goal %}
+          </ul>
+        </li>
+      {% endif %}
 
     {% else %}
       {% if goal %}
-        <div class="tree-node"><strong>Goal:</strong> <a href="{% url 'goal_hierarchy' goal.pk %}">{{ goal.title }}</a></div>
+        <li>
+          <div class="tree-row">
+            <input type="checkbox" class="tree-check" onclick="event.stopPropagation();">
+            <button type="button" class="tree-edit-trigger"
+                    data-kind="goal"
+                    data-edit-url="{% url 'goal_update' goal.pk %}"
+                    data-title="{{ goal.title }}"
+                    data-desc="{{ goal.desc|default:'' }}"
+                    data-visibility="{{ goal.visibility }}"
+                    data-date="{{ goal.target_date|date:'Y-m-d'|default:'' }}"
+                    onclick="openHierarchyModal(this)">
+              <strong>Goal:</strong> {{ goal.title }}
+            </button>
+          </div>
+          <ul class="tree-branch">
       {% endif %}
+
       {% if milestone %}
-        <div class="tree-node" style="margin-left: 1.5rem;">
-          &rarr; <strong>Milestone:</strong> <a href="{% url 'milestone_hierarchy' milestone.pk %}">{{ milestone.title }}</a>
-        </div>
+        <li>
+          <div class="tree-row">
+            <input type="checkbox" class="tree-check" onclick="event.stopPropagation();">
+            <button type="button" class="tree-edit-trigger"
+                    data-kind="milestone"
+                    data-edit-url="{% url 'milestone_update' milestone.pk %}"
+                    data-title="{{ milestone.title }}"
+                    data-desc="{{ milestone.desc|default:'' }}"
+                    data-progress="{{ milestone.progress }}"
+                    data-visibility="{{ milestone.visibility }}"
+                    data-date="{{ milestone.target_date|date:'Y-m-d'|default:'' }}"
+                    onclick="openHierarchyModal(this)">
+              <strong>Milestone:</strong> {{ milestone.title }} ({{ milestone.progress }}%)
+            </button>
+          </div>
+          <ul class="tree-branch">
       {% endif %}
-      <div class="tree-node" style="margin-left: 3.5rem;">&rarr; <strong>TaskList:</strong> {{ tasklist.title }}</div>
-      {% for t in tasklist.tasks.all %}
-        <div class="tree-node" style="margin-left: 5.5rem;">
-          &rarr; Task: {% if t.is_completed %}<s>{{ t.title }}</s>{% else %}{{ t.title }}{% endif %}
+
+      <li>
+        <div class="tree-row">
+          <input type="checkbox" class="tree-check" onclick="event.stopPropagation();">
+          <button type="button" class="tree-edit-trigger"
+                  data-kind="tasklist"
+                  data-edit-url="{% url 'tasklist_update' tasklist.pk %}"
+                  data-title="{{ tasklist.title }}"
+                  data-desc="{{ tasklist.desc|default:'' }}"
+                  onclick="openHierarchyModal(this)">
+            <strong>TaskList:</strong> {{ tasklist.title }}
+          </button>
         </div>
-      {% empty %}
-        <div class="tree-node" style="margin-left: 5.5rem; color: var(--ink-muted);">(no tasks)</div>
-      {% endfor %}
+
+        <ul class="tree-branch">
+          {% for t in tasklist.tasks.all %}
+            <li class="tree-row">
+              <form method="post" action="{% url 'task_toggle' t.pk %}" style="margin:0;" onclick="event.stopPropagation();">
+                {% csrf_token %}
+                <input type="checkbox" class="tree-check" {% if t.is_completed %}checked{% endif %}
+                       onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()">
+              </form>
+              <button type="button" class="tree-edit-trigger"
+                      data-kind="task"
+                      data-edit-url="{% url 'task_update_modal' t.pk %}"
+                      data-title="{{ t.title }}"
+                      data-desc="{{ t.desc|default:'' }}"
+                      data-status="{{ t.task_status }}"
+                      data-completed="{% if t.is_completed %}true{% else %}false{% endif %}"
+                      data-date="{{ t.target_date|date:'Y-m-d\TH:i'|default:'' }}"
+                      onclick="openHierarchyModal(this)">
+                Task: {% if t.is_completed %}<s>{{ t.title }}</s>{% else %}{{ t.title }}{% endif %}
+              </button>
+            </li>
+          {% empty %}
+            <li class="tree-empty">(no tasks)</li>
+          {% endfor %}
+        </ul>
+      </li>
+
+      {% if milestone %}
+          </ul>
+        </li>
+      {% endif %}
+      {% if goal %}
+          </ul>
+        </li>
+      {% endif %}
     {% endif %}
+  </ul>
+</div>
+
+<!-- Shared Hierarchy Edit Modal -->
+<div id="hierarchy-edit-modal" class="modal-backdrop">
+  <div class="modal-card" style="max-width:480px;">
+    <span class="bookmark-tab" id="hier-modal-kind">Edit Item</span>
+    <h3 id="hier-modal-heading">Edit</h3>
+
+    <form id="hier-edit-form" method="post" action="" class="notebook-form">
+      {% csrf_token %}
+
+      <p>
+        <label for="hier-title">Title</label>
+        <input type="text" id="hier-title" name="title" required>
+      </p>
+
+      <p>
+        <label for="hier-desc">Description</label>
+        <textarea id="hier-desc" name="desc" rows="3"></textarea>
+      </p>
+
+      <div data-for="goal milestone" class="hier-field-group">
+        <p>
+          <label for="hier-visibility">Visibility</label>
+          <select id="hier-visibility" name="visibility">
+            <option value="PRIVATE">Private</option>
+            <option value="PUBLIC">Public</option>
+          </select>
+        </p>
+        <p>
+          <label for="hier-date">Target Date</label>
+          <input type="date" id="hier-date" name="target_date">
+        </p>
+      </div>
+
+      <div data-for="milestone" class="hier-field-group">
+        <p>
+          <label for="hier-progress">Progress (0–100)</label>
+          <input type="number" id="hier-progress" name="progress" min="0" max="100" step="0.01">
+        </p>
+      </div>
+
+      <div data-for="task" class="hier-field-group">
+        <p>
+          <label for="hier-status">Status</label>
+          <select id="hier-status" name="task_status">
+            <option value="TODO">To Do</option>
+            <option value="IN_PROGRESS">In Progress</option>
+            <option value="DONE">Done</option>
+          </select>
+        </p>
+        <p style="display:flex; align-items:center; gap:8px;">
+          <input type="checkbox" id="hier-completed" name="is_completed" style="width:auto;">
+          <label for="hier-completed" style="margin:0;">Completed</label>
+        </p>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-mini-add" onclick="closeHierarchyModal()">Cancel</button>
+        <button type="submit" class="btn-link red" style="cursor:pointer;">Save Changes</button>
+      </div>
+    </form>
   </div>
 </div>
+
+<script>
+  function openHierarchyModal(btn) {
+    const d = btn.dataset;
+    const kind = d.kind;
+
+    document.getElementById('hier-edit-form').action = d.editUrl;
+    document.getElementById('hier-modal-kind').textContent = 'Edit ' + kind.toUpperCase();
+    document.getElementById('hier-modal-heading').textContent = 'Edit ' + (d.title || kind);
+
+    document.getElementById('hier-title').value = d.title || '';
+    document.getElementById('hier-desc').value = d.desc || '';
+    document.getElementById('hier-visibility').value = d.visibility || 'PRIVATE';
+    document.getElementById('hier-date').value = d.date || '';
+    document.getElementById('hier-progress').value = d.progress || '';
+    document.getElementById('hier-status').value = d.status || 'TODO';
+    document.getElementById('hier-completed').checked = d.completed === 'true';
+
+    document.querySelectorAll('.hier-field-group').forEach(group => {
+      const allowed = (group.dataset.for || '').split(/\s+/);
+      group.style.display = allowed.includes(kind) ? '' : 'none';
+    });
+
+    document.getElementById('hierarchy-edit-modal').classList.add('open');
+  }
+
+  function closeHierarchyModal() {
+    document.getElementById('hierarchy-edit-modal').classList.remove('open');
+  }
+
+  document.getElementById('hierarchy-edit-modal').addEventListener('click', function (e) {
+    if (e.target === this) closeHierarchyModal();
+  });
+</script>
 {% endblock %}
