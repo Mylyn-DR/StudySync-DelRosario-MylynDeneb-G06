@@ -25,7 +25,7 @@ class GoalListView(LoginRequiredMixin, ListView):
             .order_by("-created_at")
         )
 
-        # Ensure the user always has a Default TaskList for quick/unsorted tasks
+        
         default_tl, _ = TaskList.objects.get_or_create(
             user=self.request.user,
             title="General / Unsorted",
@@ -193,4 +193,35 @@ def task_delete(request, pk):
     task = get_object_or_404(Task, pk=pk, tasklist__user=request.user)
     task.delete()
     messages.success(request, f"Deleted task '{task.title}'.")
+    return redirect("goal_list")
+
+@login_required
+@require_POST
+def task_update_modal(request, pk):
+    task = get_object_or_404(Task, pk=pk, tasklist__user=request.user)
+    title = request.POST.get("title", "").strip()
+    if title:
+        task.title = title  
+
+    task.desc = request.POST.get("desc", "").strip()  
+
+    new_status = request.POST.get("task_status")
+    valid_statuses = dict(Task.StatusChoices.choices)
+    if new_status in valid_statuses:
+        task.task_status = new_status
+
+    is_completed = request.POST.get("is_completed") == "on"
+    task.is_completed = is_completed
+
+    if task.is_completed:
+        task.task_status = Task.StatusChoices.DONE
+    elif task.task_status == Task.StatusChoices.DONE:
+        task.is_completed = True
+
+    target_date = request.POST.get("target_date") or None
+    if hasattr(task, "target_date"):
+        task.target_date = target_date
+
+    task.save()
+    messages.success(request, f"Updated task '{task.title}'.")
     return redirect("goal_list")

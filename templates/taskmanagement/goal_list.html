@@ -125,13 +125,21 @@
                     {% if t.is_completed %}&#9745;{% else %}&#9744;{% endif %}
                   </button>
                 </form>
-                <span>
-                  {% if t.is_completed %}
-                    <s style="color:var(--ink-muted);">{{ t.title }}</s>
-                  {% else %}
-                    <strong>{{ t.title }}</strong>
-                  {% endif %}
-                </span>
+                <span class="task-title-trigger"
+                    style="cursor:pointer;"
+                    data-update-url="{% url 'task_update_modal' t.pk %}"
+                    data-title="{{ t.title }}"
+                    data-desc="{{ t.desc|default:'' }}"
+                    data-status="{{ t.task_status }}"
+                    data-completed="{% if t.is_completed %}true{% else %}false{% endif %}"
+                    data-date="{{ t.target_date|date:'Y-m-d\TH:i'|default:'' }}"
+                    onclick="openTaskModal(this)">
+                {% if t.is_completed %}
+                  <s style="color:var(--ink-muted);">{{ t.title }}</s>
+                {% else %}
+                  <strong>{{ t.title }}</strong>
+                {% endif %}
+              </span>
               </div>
 
               <div class="task-right">
@@ -173,7 +181,7 @@
             </div>
           {% endif %}
 
-          {% if tl.tasklist_desc %}
+          {% if tl.desc %}
             <p style="font-size:0.84rem; color:var(--ink-muted); margin:6px 0 0 0;">{{ tl.desc }}</p>
           {% endif %}
 
@@ -187,13 +195,21 @@
                     {% if t.is_completed %}&#9745;{% else %}&#9744;{% endif %}
                   </button>
                 </form>
-                <span>
-                  {% if t.is_completed %}
-                    <s style="color:var(--ink-muted);">{{ t.title }}</s>
-                  {% else %}
-                    <strong>{{ t.title }}</strong>
-                  {% endif %}
-                </span>
+                <span class="task-title-trigger"
+                    style="cursor:pointer;"
+                    data-update-url="{% url 'task_update_modal' t.pk %}"
+                    data-title="{{ t.title }}"
+                    data-desc="{{ t.desc|default:'' }}"
+                    data-status="{{ t.task_status }}"
+                    data-completed="{% if t.is_completed %}true{% else %}false{% endif %}"
+                    data-date="{{ t.target_date|date:'Y-m-d\TH:i'|default:'' }}"
+                    onclick="openTaskModal(this)">
+                {% if t.is_completed %}
+                  <s style="color:var(--ink-muted);">{{ t.title }}</s>
+                {% else %}
+                  <strong>{{ t.title }}</strong>
+                {% endif %}
+              </span>
               </div>
 
               <div class="task-right">
@@ -210,7 +226,7 @@
                         class="trash-btn"
                         title="Delete task"
                         data-delete-url="{% url 'task_delete' t.pk %}"
-                        data-task-title="{{ t.task_title }}"
+                        data-task-title="{{ t.title }}"
                         onclick="openDeleteModal(this)">
                   &#128465;
                 </button>
@@ -247,14 +263,127 @@
   </div>
 </div>
 
+<!-- Task Settings / Edit Modal -->
+<div id="task-modal" class="modal-backdrop">
+  <div class="modal-card" style="max-width: 460px;">
+    <span class="bookmark-tab">Task Details</span>
+    <h3>Edit Task</h3>
+
+    <form id="edit-task-form" method="post" action="" class="notebook-form">
+      {% csrf_token %}
+
+      <p>
+        <label for="modal-task-title">Title</label>
+        <input type="text" id="modal-task-title" name="title" required>
+      </p>
+
+      <p>
+        <label for="modal-task-desc">Description</label>
+        <textarea id="modal-task-desc" name="desc" rows="3"></textarea>
+      </p>
+
+      <p>
+        <label for="modal-task-status">Status</label>
+        <select id="modal-task-status" name="task_status" class="status-select" style="width:100%; padding:6px;">
+          {% for value, label in default_tasklist.tasks.model.StatusChoices.choices %}
+            <option value="{{ value }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </p>
+
+      <p>
+        <label for="modal-task-date">Target Date</label>
+        <input type="datetime-local" id="modal-task-date" name="target_date">
+      </p>
+
+      <p style="display:flex; align-items:center; gap:8px;">
+        <input type="checkbox" id="modal-task-completed" name="is_completed" style="width:auto;">
+        <label for="modal-task-completed" style="margin:0;">Mark as completed</label>
+      </p>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-mini-add" onclick="closeTaskModal()">Cancel</button>
+        <button type="submit" class="btn-link red" style="cursor:pointer;">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <script>
+  const PLANNER_TAB_KEY = 'studysync_active_planner_tab';
+
   function switchPlannerTab(tabName, btn) {
-    document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.remove('active'));
-    document.querySelectorAll('.sidetab-btn').forEach(b => b.classList.remove('active'));
-    document.getElementById('panel-' + tabName).classList.add('active');
-    btn.classList.add('active');
+    const panels = document.querySelectorAll('.tab-panel');
+    const buttons = document.querySelectorAll('.sidetab-btn');
+
+    panels.forEach(panel => panel.classList.remove('active'));
+    buttons.forEach(b => b.classList.remove('active'));
+
+    const targetPanel = document.getElementById('panel-' + tabName);
+    if (targetPanel) targetPanel.classList.add('active');
+
+    const targetBtn = btn || document.querySelector(`.sidetab-btn[data-tab="${tabName}"]`);
+    if (targetBtn) targetBtn.classList.add('active');
+
+    sessionStorage.setItem(PLANNER_TAB_KEY, tabName);
+    history.replaceState(null, '', '#' + tabName);
   }
-  function openDeleteModal(actionUrl, taskTitle) {
+
+  function getCsrfToken(form) {
+    const input = form?.querySelector('input[name="csrfmiddlewaretoken"]');
+    return input ? input.value : '';
+  }
+
+  async function submitTaskAction(form, { closeModalFn = null, onSuccess = null } = {}) {
+    const response = await fetch(form.action, {
+      method: form.method || 'POST',
+      body: new FormData(form),
+      headers: {
+        'X-Requested-With': 'XMLHttpRequest',
+        'X-CSRFToken': getCsrfToken(form),
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error(`Request failed (${response.status})`);
+    }
+
+    const contentType = response.headers.get('content-type') || '';
+    const data = contentType.includes('application/json') ? await response.json() : null;
+
+    if (closeModalFn) closeModalFn();
+    if (onSuccess) onSuccess(data);
+  }
+
+  async function refreshTasksPanel() {
+    const res = await fetch(window.location.pathname + window.location.search, {
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+    });
+    const html = await res.text();
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+
+    const nextTasks = doc.getElementById('panel-tasks');
+    const currentTasks = document.getElementById('panel-tasks');
+    if (nextTasks && currentTasks) {
+      currentTasks.innerHTML = nextTasks.innerHTML;
+    }
+
+    // Keep sidebar counters in sync too
+    const nextCounts = doc.querySelectorAll('.sidetab-btn span:last-child');
+    const currentCounts = document.querySelectorAll('.sidetab-btn span:last-child');
+    nextCounts.forEach((el, i) => {
+      if (currentCounts[i]) currentCounts[i].textContent = el.textContent;
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const hashTab = window.location.hash.replace('#', '');
+    const savedTab = hashTab || sessionStorage.getItem(PLANNER_TAB_KEY) || 'goals';
+    switchPlannerTab(savedTab);
+  });
+  function openDeleteModal(btn) {
+    const actionUrl = btn.dataset.deleteUrl;
+    const taskTitle = btn.dataset.taskTitle;
     document.getElementById('delete-task-form').action = actionUrl;
     document.getElementById('delete-task-name').textContent = '"' + taskTitle + '"';
     document.getElementById('delete-modal').classList.add('open');
@@ -264,6 +393,24 @@
   }
   document.getElementById('delete-modal').addEventListener('click', function (e) {
     if (e.target === this) closeDeleteModal();
+  });
+
+  function openTaskModal(el) {
+    document.getElementById('edit-task-form').action = el.dataset.updateUrl;
+    document.getElementById('modal-task-title').value = el.dataset.title || '';
+    document.getElementById('modal-task-desc').value = el.dataset.desc || '';
+    document.getElementById('modal-task-status').value = el.dataset.status || '';
+    document.getElementById('modal-task-date').value = el.dataset.date || '';
+    document.getElementById('modal-task-completed').checked = (el.dataset.completed === 'true');
+    document.getElementById('task-modal').classList.add('open');
+  }
+
+  function closeTaskModal() {
+    document.getElementById('task-modal').classList.remove('open');
+  }
+
+  document.getElementById('task-modal').addEventListener('click', function (e) {
+    if (e.target === this) closeTaskModal();
   });
 </script>
 {% endblock %}
