@@ -728,6 +728,27 @@
       gap: 10px;
       margin-top: 18px;
     }
+
+    .hover-actions .trash-btn {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+    }
+
+    .hover-actions:hover .trash-btn,
+    .hover-actions:focus-within .trash-btn {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .hierarchy-link {
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .hierarchy-link:hover h3 {
+      text-decoration: underline;
+    }
   </style>
 </head>
 <body class="{% if user.is_authenticated %}logged-in{% endif %}">

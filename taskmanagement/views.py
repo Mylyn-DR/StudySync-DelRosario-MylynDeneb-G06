@@ -6,10 +6,9 @@ from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
 from django.views.decorators.http import require_POST
 from django.http import JsonResponse
-from django.views.generic import CreateView, DeleteView, ListView, UpdateView
+from django.views.generic import CreateView, DeleteView, ListView, UpdateView, DetailView
 from .forms import GoalForm, MilestoneForm, TaskForm, TaskListForm
 from .models import Goal, Milestone, Task, TaskList
-
 
 class GoalListView(LoginRequiredMixin, ListView):
     model = Goal
@@ -255,3 +254,76 @@ def task_update_modal(request, pk):
         })
     messages.success(request, f"Updated task '{task.title}'.")
     return redirect("goal_list")
+
+class GoalHierarchyView(LoginRequiredMixin, DetailView):
+    model = Goal
+    template_name = "taskmanagement/hierarchy_detail.html"
+    context_object_name = "focus_goal"
+
+    def get_queryset(self):
+        return (
+            Goal.objects.filter(user=self.request.user)
+            .prefetch_related("milestones__tasklists__tasks")
+        )
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["hierarchy_kind"] = "goal"
+        ctx["goals"] = [self.object]
+        return ctx
+
+
+class MilestoneHierarchyView(LoginRequiredMixin, DetailView):
+    model = Milestone
+    template_name = "taskmanagement/hierarchy_detail.html"
+    context_object_name = "focus_milestone"
+
+    def get_queryset(self):
+        return (
+            Milestone.objects.filter(user=self.request.user)
+            .select_related("goal")
+            .prefetch_related("tasklists__tasks")
+        )
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["hierarchy_kind"] = "milestone"
+        ctx["goal"] = self.object.goal
+        ctx["milestone"] = self.object
+        ctx["tasklists"] = self.object.tasklists.all()
+        return ctx
+
+
+class TaskListHierarchyView(LoginRequiredMixin, DetailView):
+    model = TaskList
+    template_name = "taskmanagement/hierarchy_detail.html"
+    context_object_name = "focus_tasklist"
+
+    def get_queryset(self):
+        return (
+            TaskList.objects.filter(user=self.request.user)
+            .select_related("milestone__goal")
+            .prefetch_related("tasks")
+        )
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["hierarchy_kind"] = "tasklist"
+        ctx["tasklist"] = self.object
+        ctx["milestone"] = self.object.milestone
+        ctx["goal"] = self.object.milestone.goal if self.object.milestone else None
+        return ctx
+
+class TaskListDeleteView(LoginRequiredMixin, DeleteView):
+    model, template_name, success_url = TaskList, "taskmanagement/confirm_delete.html", reverse_lazy("goal_list")
+
+    def get_queryset(self):
+        return TaskList.objects.filter(user=self.request.user)
+
+    def form_valid(self, form):
+        deleted_id = self.object.pk
+        response = super().form_valid(form)
+        if self.request.headers.get("x-requested-with") == "XMLHttpRequest":
+            return JsonResponse({"ok": True, "deleted_id": deleted_id})
+        messages.success(self.request, "Task list deleted.")
+        return response

@@ -39,10 +39,22 @@
       </div>
 
       {% for goal in goals %}
-        <div class="entry-card">
+        <div class="entry-card hover-actions">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
-            <h3>{{ goal.title }}</h3>
-            <span class="status-pill">{{ goal.get_visibility_display }}</span>
+            <a href="{% url 'goal_hierarchy' goal.pk %}" class="hierarchy-link">
+              <h3>{{ goal.title }}</h3>
+            </a>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span class="status-pill">{{ goal.get_visibility_display }}</span>
+              <button type="button"
+                      class="trash-btn"
+                      title="Delete goal"
+                      data-delete-url="{% url 'goal_delete' goal.pk %}"
+                      data-task-title="{{ goal.title }}"
+                      onclick="openDeleteModal(this)">
+                &#128465;
+              </button>
+            </div>
           </div>
           <p style="font-size:0.86rem; color:var(--ink-muted); margin:4px 0 8px 0;">
             {{ goal.desc|default:"No description written." }}
@@ -70,10 +82,22 @@
       </div>
 
       {% for m in milestones %}
-        <div class="entry-card">
+        <div class="entry-card hover-actions">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
-            <h3>{{ m.title }}</h3>
-            <span class="status-pill">{{ m.progress }}% Done</span>
+            <a href="{% url 'milestone_hierarchy' m.pk %}" class="hierarchy-link">
+              <h3>{{ m.title }}</h3>
+            </a>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span class="status-pill">{{ m.progress }}% Done</span>
+              <button type="button"
+                      class="trash-btn"
+                      title="Delete milestone"
+                      data-delete-url="{% url 'milestone_delete' m.pk %}"
+                      data-task-title="{{ m.title }}"
+                      onclick="openDeleteModal(this)">
+                &#128465;
+              </button>
+            </div>
           </div>
           {% if m.goal %}
             <div style="font-size:0.78rem; color:var(--accent-red); font-weight:bold; margin-bottom:4px;">
@@ -170,9 +194,22 @@
 
       <!-- Custom TaskLists (With square index-card border) -->
       {% for tl in custom_tasklists %}
-        <div class="entry-card">
+        <div class="entry-card hover-actions">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
-            <a href="{% url 'task_create' tl.pk %}" class="btn-mini-add">+ Add Task</a>
+            <a href="{% url 'tasklist_hierarchy' tl.pk %}" class="hierarchy-link">
+              <h3>{{ tl.title }}</h3>
+            </a>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <a href="{% url 'task_create' tl.pk %}" class="btn-mini-add">+ Add Task</a>
+              <button type="button"
+                      class="trash-btn"
+                      title="Delete task list"
+                      data-delete-url="{% url 'tasklist_delete' tl.pk %}"
+                      data-task-title="{{ tl.title }}"
+                      onclick="openDeleteModal(this)">
+                &#128465;
+              </button>
+            </div>
           </div>
 
           {% if tl.milestone %}

@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="notebook-sheet" style="max-width: 820px;">
+  <div class="sheet-header">
+    <div>
+      <span class="bookmark-tab">Hierarchy View</span>
+      <h2>
+        {% if hierarchy_kind == "goal" %}{{ focus_goal.title }}
+        {% elif hierarchy_kind == "milestone" %}{{ focus_milestone.title }}
+        {% else %}{{ focus_tasklist.title }}{% endif %}
+      </h2>
+    </div>
+    <a href="{% url 'goal_list' %}#tasks" class="btn-link">&larr; Back to Task Management</a>
+  </div>
+
+  <div class="tree-view" style="font-family: monospace; line-height: 1.7;">
+    {% if hierarchy_kind == "goal" %}
+      <div class="tree-node"><strong>Goal:</strong> {{ focus_goal.title }}</div>
+      {% for m in focus_goal.milestones.all %}
+        <div class="tree-node" style="margin-left: 1.5rem;">
+          &rarr; <strong>Milestone:</strong> {{ m.title }} ({{ m.progress }}%)
+        </div>
+        {% for tl in m.tasklists.all %}
+          <div class="tree-node" style="margin-left: 3.5rem;">
+            &rarr; <strong>TaskList:</strong> {{ tl.title }}
+          </div>
+          {% for t in tl.tasks.all %}
+            <div class="tree-node" style="margin-left: 5.5rem;">
+              &rarr; Task: {% if t.is_completed %}<s>{{ t.title }}</s>{% else %}{{ t.title }}{% endif %}
+              [{{ t.get_task_status_display }}]
+            </div>
+          {% empty %}
+            <div class="tree-node" style="margin-left: 5.5rem; color: var(--ink-muted);">(no tasks)</div>
+          {% endfor %}
+        {% empty %}
+          <div class="tree-node" style="margin-left: 3.5rem; color: var(--ink-muted);">(no task lists)</div>
+        {% endfor %}
+      {% empty %}
+        <div class="tree-node" style="margin-left: 1.5rem; color: var(--ink-muted);">(no milestones)</div>
+      {% endfor %}
+
+    {% elif hierarchy_kind == "milestone" %}
+      {% if goal %}
+        <div class="tree-node"><strong>Goal:</strong> <a href="{% url 'goal_hierarchy' goal.pk %}">{{ goal.title }}</a></div>
+      {% endif %}
+      <div class="tree-node" style="margin-left: 1.5rem;">&rarr; <strong>Milestone:</strong> {{ milestone.title }} ({{ milestone.progress }}%)</div>
+      {% for tl in tasklists %}
+        <div class="tree-node" style="margin-left: 3.5rem;">&rarr; <strong>TaskList:</strong> {{ tl.title }}</div>
+        {% for t in tl.tasks.all %}
+          <div class="tree-node" style="margin-left: 5.5rem;">
+            &rarr; Task: {% if t.is_completed %}<s>{{ t.title }}</s>{% else %}{{ t.title }}{% endif %}
+          </div>
+        {% endfor %}
+      {% endfor %}
+
+    {% else %}
+      {% if goal %}
+        <div class="tree-node"><strong>Goal:</strong> <a href="{% url 'goal_hierarchy' goal.pk %}">{{ goal.title }}</a></div>
+      {% endif %}
+      {% if milestone %}
+        <div class="tree-node" style="margin-left: 1.5rem;">
+          &rarr; <strong>Milestone:</strong> <a href="{% url 'milestone_hierarchy' milestone.pk %}">{{ milestone.title }}</a>
+        </div>
+      {% endif %}
+      <div class="tree-node" style="margin-left: 3.5rem;">&rarr; <strong>TaskList:</strong> {{ tasklist.title }}</div>
+      {% for t in tasklist.tasks.all %}
+        <div class="tree-node" style="margin-left: 5.5rem;">
+          &rarr; Task: {% if t.is_completed %}<s>{{ t.title }}</s>{% else %}{{ t.title }}{% endif %}
+        </div>
+      {% empty %}
+        <div class="tree-node" style="margin-left: 5.5rem; color: var(--ink-muted);">(no tasks)</div>
+      {% endfor %}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
