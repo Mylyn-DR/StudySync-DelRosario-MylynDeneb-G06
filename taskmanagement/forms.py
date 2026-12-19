@@ -1,20 +1,16 @@
 from django import forms
 from .models import Task, TaskList
 
+
 class TaskListForm(forms.ModelForm):
     class Meta:
         model = TaskList
-        fields = ["milestone", "title", "desc", "visibility"]
+        fields = ["title", "desc", "visibility"]
         widgets = {
-            "tasklist_desc": forms.Textarea(attrs={"rows": 3}),
+            "title": forms.TextInput(attrs={"class": "form-control", "placeholder": "List title"}),
+            "desc": forms.Textarea(attrs={"class": "form-control", "rows": 3, "placeholder": "Optional description"}),
+            "visibility": forms.Select(attrs={"class": "form-select"}),
         }
-
-    def __init__(self, *args, user=None, **kwargs):
-        super().__init__(*args, **kwargs)
-        if user is not None:
-            self.fields["milestone"].queryset = Milestone.objects.filter(user=user)
-        self.fields["milestone"].required = False
-        self.fields["milestone"].empty_label = "No Linked Milestone"
 
 
 class TaskForm(forms.ModelForm):
@@ -22,5 +18,8 @@ class TaskForm(forms.ModelForm):
         model = Task
         fields = ["title", "desc", "task_status", "is_completed"]
         widgets = {
-            "desc": forms.Textarea(attrs={"rows": 3}),
+            "title": forms.TextInput(attrs={"class": "form-control", "placeholder": "Task title"}),
+            "desc": forms.Textarea(attrs={"class": "form-control", "rows": 2, "placeholder": "Optional description"}),
+            "task_status": forms.Select(attrs={"class": "form-select"}),
+            "is_completed": forms.CheckboxInput(attrs={"class": "form-check-input"}),
         }

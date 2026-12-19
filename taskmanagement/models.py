@@ -1,7 +1,6 @@
 from django.conf import settings
 from django.db import models
 
-
 class Visibility(models.TextChoices):
     PRIVATE = "PRIVATE", "Private"
     PUBLIC = "PUBLIC", "Public"
