@@ -2,17 +2,6 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
-    path("goals/", views.GoalListView.as_view(), name="goal_list"),
-    path("goals/new/", views.GoalCreateView.as_view(), name="goal_create"),
-    path("goals/<int:pk>/edit/", views.GoalUpdateView.as_view(), name="goal_update"),
-    path("goals/<int:pk>/delete/", views.GoalDeleteView.as_view(), name="goal_delete"),
-    path("goals/<int:pk>/tree/", views.GoalHierarchyView.as_view(), name="goal_hierarchy"),
-
-    path("milestones/new/", views.MilestoneCreateView.as_view(), name="milestone_create"),
-    path("milestones/<int:pk>/edit/", views.MilestoneUpdateView.as_view(), name="milestone_update"),
-    path("milestones/<int:pk>/delete/", views.MilestoneDeleteView.as_view(), name="milestone_delete"),
-    path("milestones/<int:pk>/tree/", views.MilestoneHierarchyView.as_view(), name="milestone_hierarchy"),
-    
     path("tasklists/", views.GoalListView.as_view(), name="tasklist_list"),
     path("tasklists/new/", views.TaskListCreateView.as_view(), name="tasklist_create"),
     path("tasklists/<int:tasklist_pk>/tasks/new/", views.TaskCreateView.as_view(), name="task_create"),

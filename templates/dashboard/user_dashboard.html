@@ -11,38 +11,7 @@
       <span class="status-pill">Status: {{ user.profile.status|default:"Ready to study" }}</span>
     </div>
   </div>
-
-  <div class="index-grid">
-    <div class="index-card">
-      <div>
-        <div class="card-label">Goals & Milestones</div>
-        <div class="card-stat">{{ goal_count }} Goals &bull; {{ milestone_count }} Milestones</div>
-      </div>
-      <a href="{% url 'goal_list' %}" class="btn-link">Open Goals &rarr;</a>
-    </div>
-
-    <div class="index-card">
-      <div>
-        <div class="card-label">Personal Task Lists</div>
-        <div class="card-stat">{{ tasklist_count }} Lists &bull; {{ pending_task_count }} Pending</div>
-      </div>
-      <a href="{% url 'tasklist_list' %}" class="btn-link">Open Tasks &rarr;</a>
-    </div>
-
-    <div class="index-card">
-      <div>
-        <div class="card-label">Quick Actions</div>
-        <p style="font-size:0.82rem; margin:8px 0 12px 0; color:var(--ink-muted);">
-          Jot down a new target or daily checklist.
-        </p>
-      </div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <a href="{% url 'goal_create' %}" class="btn-link red">+ Goal</a>
-        <a href="{% url 'tasklist_create' %}" class="btn-link red">+ Task List</a>
-      </div>
-    </div>
-  </div>
-
+  
   <div class="index-card" style="background: rgba(255, 253, 247, 0.85);">
     <div class="card-label" style="margin-bottom:8px;">Student Notebook Dossier</div>
     <p style="margin:4px 0; font-size:0.88rem;"><strong>Handle:</strong> @{{ user.username }} ({{ user.email }})</p>
