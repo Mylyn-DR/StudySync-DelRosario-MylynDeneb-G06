@@ -11,7 +11,16 @@
   <main class="corkboard">
     <div class="notes-grid">
       <!-- SINGLE DEFAULT NOTE: Unfiled & Unsorted Tasks -->
-      <article id="note-default" class="sticky-note default-note">
+      <article
+        id="note-default"
+        class="sticky-note default-note"
+        {% if default_list %}
+            data-open-modal="default"
+            data-save-url="{% url 'taskmanagement:tasklist_modal_save' default_list.pk %}"
+            data-locked="true"
+            style="cursor: pointer;"
+        {% endif %}
+        >
         <div class="note-header">
           <h4 class="note-title">Unfiled &amp; Unsorted</h4>
           <span class="visibility-badge">Default</span>
@@ -35,6 +44,28 @@
           <span>{{ default_list.tasks.count|default:"0" }} task(s)</span>
         </div>
       </article>
+
+    {% if default_list %}
+        <script type="application/json" id="data-tasklist-default">
+        {
+        "id": {{ default_list.pk }},
+        "title": "{{ default_list.title|escapejs }}",
+        "desc": "{{ default_list.desc|escapejs }}",
+        "visibility": "{{ default_list.visibility }}",
+        "tasks": [
+            {% for task in default_list.tasks.all %}
+            {
+            "id": {{ task.pk }},
+            "title": "{{ task.title|escapejs }}",
+            "desc": "{{ task.desc|escapejs }}",
+            "task_status": "{{ task.task_status }}",
+            "is_completed": {{ task.is_completed|yesno:"true,false" }}
+            }{% if not forloop.last %},{% endif %}
+            {% endfor %}
+        ]
+        }
+        </script>
+    {% endif %}
 
       <!-- TASKLIST STICKY NOTES -->
       {% for tasklist in tasklists %}
@@ -117,9 +148,9 @@
     <h3 class="sidebar-title">Your Task Lists</h3>
     <ul class="sidebar-list">
       <li>
-        <a href="#note-default">
-          <span>Unfiled &amp; Unsorted</span>
-          <span class="sidebar-count">{{ orphan_tasks|length|default:"0" }}</span>
+        <a href="#note-default" {% if default_list %}data-open-modal="default"{% endif %}>
+            <span>Unfiled &amp; Unsorted</span>
+            <span class="sidebar-count">{{ default_list.tasks.count|default:"0" }}</span>
         </a>
       </li>
       {% for tasklist in tasklists %}

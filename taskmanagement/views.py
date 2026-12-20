@@ -58,12 +58,14 @@ def tasklist_modal_save(request, pk):
     except json.JSONDecodeError:
         return JsonResponse({"ok": False, "error": "Invalid JSON"}, status=400)
 
-    new_title = (payload.get("title") or "").strip()
-    if new_title:
-        tasklist.title = new_title
-    tasklist.desc = (payload.get("desc") or "").strip()
-    tasklist.visibility = payload.get("visibility") or tasklist.visibility
-    tasklist.save(update_fields=["title", "desc", "visibility", "updated_at"])
+    if tasklist.title != "Unfiled & Unsorted":
+        new_title = (payload.get("title") or "").strip()
+
+        if new_title:
+            tasklist.title = new_title
+        tasklist.desc = (payload.get("desc") or "").strip()
+        tasklist.visibility = payload.get("visibility") or tasklist.visibility
+        tasklist.save(update_fields=["title", "desc", "visibility", "updated_at"]) 
 
     deleted_ids = payload.get("deleted_ids", [])
     if deleted_ids:

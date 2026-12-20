@@ -1,16 +1,19 @@
 <div id="notepad-modal-backdrop" class="notepad-modal-backdrop" aria-hidden="true">
   <div class="notepad-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title-input">
     <div class="notepad-modal-header">
-        <span class="notepad-modal-label">Task List Notepad</span>
+        <span class="notepad-modal-label" id="modal-header-label">Task List Notepad</span>
         <input type="text" id="modal-title-input" class="notepad-title-input" placeholder="Task list title">
-        <textarea id="modal-desc-input" class="modal-add-input" rows="2" placeholder="Task list description (optional)" style="width:100%; box-sizing:border-box; margin-top:4px;"></textarea>
-        <div style="display:flex; align-items:center; gap:8px; margin-top:4px;">
+
+        <div id="modal-list-meta">
+            <textarea id="modal-desc-input" class="modal-add-input" rows="2" placeholder="Task list description (optional)" style="width:100%; box-sizing:border-box; margin-top:4px;"></textarea>
+            <div style="display:flex; align-items:center; gap:8px; margin-top:4px;">
             <label for="modal-visibility-select" class="notepad-modal-label" style="margin:0;">Visibility:</label>
             <select id="modal-visibility-select" class="modal-add-input" style="padding:4px 8px;">
-            <option value="PRIVATE">Private</option>
-            <option value="PUBLIC">Public</option>
-            <option value="ONLYME">Only Me</option>
+                <option value="PRIVATE">Private</option>
+                <option value="PUBLIC">Public</option>
+                <option value="ONLYME">Only Me</option>
             </select>
+            </div>
         </div>
     </div>
 
@@ -41,6 +44,8 @@
     const saveBtn = document.getElementById("modal-save-btn");
     const descInput = document.getElementById("modal-desc-input");
     const visibilitySelect = document.getElementById("modal-visibility-select");
+    const listMeta = document.getElementById("modal-list-meta");
+    const headerLabel = document.getElementById("modal-header-label");
 
     let activeSaveUrl = null;
     let draftTasks = [];
@@ -141,18 +146,28 @@
         const dataEl = document.getElementById(`data-tasklist-${tasklistId}`);
         if (!noteEl || !dataEl) return;
 
+        const isLocked = noteEl.dataset.locked === "true";
         const data = JSON.parse(dataEl.textContent);
         activeSaveUrl = noteEl.dataset.saveUrl;
+
         titleInput.value = data.title;
+        titleInput.disabled = isLocked;
+        descInput.value = data.desc || "";
+        visibilitySelect.value = data.visibility || "PRIVATE";
+
+        // Hide description & visibility for the default Unfiled & Unsorted list
+        if (listMeta) listMeta.style.display = isLocked ? "none" : "block";
+        if (headerLabel) {
+            headerLabel.textContent = isLocked ? "Default Task List (Locked)" : "Task List Notepad";
+        }
+
         draftTasks = data.tasks.map((t) => ({ ...t }));
         deletedIds = [];
         newTaskInput.value = "";
-        descInput.value = data.desc || "";
-        visibilitySelect.value = data.visibility || "PRIVATE";
         renderTasks();
         backdrop.classList.add("is-open");
         backdrop.setAttribute("aria-hidden", "false");
-        }
+    }
 
     function closeModal() {
         backdrop.classList.remove("is-open");
@@ -232,6 +247,11 @@
     });
     
     function openCreateModal(createUrl) {
+        titleInput.disabled = false;
+        if (listMeta) listMeta.style.display = "block";
+        if (headerLabel) headerLabel.textContent = "Task List Notepad";
+        descInput.disabled = false;
+        visibilitySelect.disabled = false;
         activeSaveUrl = createUrl;
         titleInput.value = "";
         draftTasks = [];
