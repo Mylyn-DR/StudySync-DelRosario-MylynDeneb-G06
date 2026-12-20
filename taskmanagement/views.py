@@ -2,9 +2,87 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
-
+from django.http import JsonResponse
 from .forms import TaskForm, TaskListForm
 from .models import Task, TaskList, Visibility
+import json
+
+@login_required
+def tasklist_modal_create(request):
+    if request.method != "POST":
+        return JsonResponse({"ok": False, "error": "POST required"}, status=405)
+
+    try:
+        payload = json.loads(request.body)
+    except json.JSONDecodeError:
+        return JsonResponse({"ok": False, "error": "Invalid JSON"}, status=400)
+
+    new_title = (payload.get("title") or "").strip()
+    if not new_title:
+        return JsonResponse({"ok": False, "error": "Title is required"}, status=400)
+
+    tasklist = TaskList.objects.create(user=request.user, title=new_title)
+
+    for item in payload.get("tasks", []):
+        title = (item.get("title") or "").strip()
+        if not title:
+            continue
+        is_completed = bool(item.get("is_completed", False))
+        Task.objects.create(
+            tasklist=tasklist,
+            title=title,
+            is_completed=is_completed,
+            task_status=Task.StatusChoices.DONE if is_completed else Task.StatusChoices.TODO,
+        )
+
+    return JsonResponse({"ok": True, "id": tasklist.pk})
+
+@login_required
+def tasklist_modal_save(request, pk):
+    if request.method != "POST":
+        return JsonResponse({"ok": False, "error": "POST required"}, status=405)
+
+    tasklist = get_object_or_404(TaskList, pk=pk, user=request.user)
+    try:
+        payload = json.loads(request.body)
+    except json.JSONDecodeError:
+        return JsonResponse({"ok": False, "error": "Invalid JSON"}, status=400)
+
+    # 1. Rename tasklist
+    new_title = (payload.get("title") or "").strip()
+    if new_title:
+        tasklist.title = new_title
+        tasklist.save(update_fields=["title", "updated_at"])
+
+    # 2. Delete removed tasks
+    deleted_ids = payload.get("deleted_ids", [])
+    if deleted_ids:
+        Task.objects.filter(tasklist=tasklist, pk__in=deleted_ids).delete()
+
+    # 3. Update existing tasks & create new ones (no position needed)
+    for item in payload.get("tasks", []):
+        title = (item.get("title") or "").strip()
+        if not title:
+            continue
+        is_completed = bool(item.get("is_completed", False))
+        task_status = Task.StatusChoices.DONE if is_completed else Task.StatusChoices.TODO
+        task_id = item.get("id")
+
+        if task_id:
+            Task.objects.filter(tasklist=tasklist, pk=task_id).update(
+                title=title,
+                is_completed=is_completed,
+                task_status=task_status,
+            )
+        else:
+            Task.objects.create(
+                tasklist=tasklist,
+                title=title,
+                is_completed=is_completed,
+                task_status=task_status,
+            )
+
+    return JsonResponse({"ok": True})
 
 @login_required
 def tasklist_list(request):

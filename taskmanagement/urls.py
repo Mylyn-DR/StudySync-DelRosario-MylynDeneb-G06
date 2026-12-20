@@ -9,7 +9,9 @@ urlpatterns = [
     path("lists/<int:pk>/", views.tasklist_detail, name="tasklist_detail"),
     path("lists/<int:pk>/edit/", views.tasklist_update, name="tasklist_update"),
     path("lists/<int:pk>/delete/", views.tasklist_delete, name="tasklist_delete"),
-
+    path("lists/<int:pk>/modal-save/", views.tasklist_modal_save, name="tasklist_modal_save"),
+    path("lists/modal-create/", views.tasklist_modal_create, name="tasklist_modal_create"),
+    
     path("lists/<int:tasklist_pk>/tasks/add/", views.task_create, name="task_create"),
     path("tasks/<int:pk>/edit/", views.task_update, name="task_update"),
     path("tasks/<int:pk>/toggle/", views.task_toggle, name="task_toggle"),
