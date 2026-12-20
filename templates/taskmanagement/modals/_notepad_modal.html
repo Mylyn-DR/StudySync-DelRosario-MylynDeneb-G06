@@ -52,27 +52,35 @@
     }
 
     function renderTasks() {
-      taskListEl.innerHTML = "";
-      draftTasks.forEach((task, index) => {
-        const statusSelect = document.createElement("select");
-        statusSelect.className = "modal-icon-btn";
-        [["TODO", "To Do"],["PENDING", "Pending"],["DONE", "Done"],].forEach(([val, label]) => {
-        const opt = document.createElement("option");
-        opt.value = val;
-        opt.textContent = label;
-        statusSelect.appendChild(opt);
-        });
-        statusSelect.value = task.task_status || (task.is_completed ? "DONE" : "TODO");
-        statusSelect.addEventListener("change", () => {
-        task.task_status = statusSelect.value;
-        if (task.task_status === "DONE") {
-            task.is_completed = true;
-            checkbox.checked = true;
-            li.classList.add("is-done");
-        }
-        });
+        taskListEl.innerHTML = "";
+        draftTasks.forEach((task, index) => {
+            const li = document.createElement("li");
+            li.className = "modal-task-row" + (task.is_completed ? " is-done" : "");
 
-        // Optional task description right under the title input
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.className = "modal-task-checkbox";
+            checkbox.checked = Boolean(task.is_completed);
+            checkbox.addEventListener("change", () => {
+            task.is_completed = checkbox.checked;
+            li.classList.toggle("is-done", task.is_completed);
+            if (task.is_completed) {
+                task.task_status = "DONE";
+                statusSelect.value = "DONE";
+            } else if (task.task_status === "DONE") {
+                task.task_status = "TODO";
+                statusSelect.value = "TODO";
+            }
+            });
+
+            const input = document.createElement("input");
+            input.type = "text";
+            input.className = "modal-task-input";
+            input.value = task.title || "";
+            input.addEventListener("input", () => {
+            task.title = input.value;
+            });
+
             const taskDescInput = document.createElement("input");
             taskDescInput.type = "text";
             taskDescInput.className = "modal-task-input";
@@ -82,16 +90,50 @@
             taskDescInput.value = task.desc || "";
             taskDescInput.addEventListener("input", () => {
             task.desc = taskDescInput.value;
+            });
+
+            const textWrap = document.createElement("div");
+            textWrap.style.flex = "1";
+            textWrap.style.display = "flex";
+            textWrap.style.flexDirection = "column";
+            textWrap.append(input, taskDescInput);
+
+            const statusSelect = document.createElement("select");
+            statusSelect.className = "modal-icon-btn";
+            [
+            ["TODO", "To Do"],
+            ["PENDING", "Pending"],
+            ["DONE", "Done"],
+            ].forEach(([val, label]) => {
+            const opt = document.createElement("option");
+            opt.value = val;
+            opt.textContent = label;
+            statusSelect.appendChild(opt);
+            });
+            statusSelect.value = task.task_status || (task.is_completed ? "DONE" : "TODO");
+            statusSelect.addEventListener("change", () => {
+            task.task_status = statusSelect.value;
+            if (task.task_status === "DONE") {
+                task.is_completed = true;
+                checkbox.checked = true;
+                li.classList.add("is-done");
+            }
+            });
+
+            const delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.className = "modal-icon-btn delete";
+            delBtn.textContent = "✕";
+            delBtn.title = "Delete task";
+            delBtn.addEventListener("click", () => {
+            if (task.id) deletedIds.push(task.id);
+            draftTasks.splice(index, 1);
+            renderTasks();
+            });
+
+            li.append(checkbox, textWrap, statusSelect, delBtn);
+            taskListEl.appendChild(li);
         });
-
-        const textWrap = document.createElement("div");
-        textWrap.style.flex = "1";
-        textWrap.style.display = "flex";
-        textWrap.style.flexDirection = "column";
-        textWrap.append(input, taskDescInput);
-
-        li.append(checkbox, textWrap, statusSelect, delBtn);
-      });
     }
 
     function openModal(tasklistId) {

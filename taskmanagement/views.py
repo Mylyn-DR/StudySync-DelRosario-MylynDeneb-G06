@@ -99,9 +99,14 @@ def tasklist_modal_save(request, pk):
 
 @login_required
 def tasklist_list(request):
-    """Show the user's own task lists."""
-    tasklists = TaskList.objects.filter(user=request.user).order_by("-created_at")
-    return render(request, "taskmanagement/tasklist_list.html", {"tasklists": tasklists})
+    all_lists = TaskList.objects.filter(user=request.user).order_by("-created_at")
+    default_list = all_lists.filter(title="Unfiled & Unsorted").first()
+    tasklists = all_lists.exclude(title="Unfiled & Unsorted")
+    return render(
+        request,
+        "taskmanagement/tasklist_list.html",
+        { "tasklists": tasklists, "default_list": default_list, },
+    )
 
 @login_required
 def tasklist_detail(request, pk):

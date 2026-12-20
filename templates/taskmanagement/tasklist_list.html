@@ -18,17 +18,21 @@
         </div>
         <p class="note-desc">All unfiled and unsorted tasks live here.</p>
         <ul class="note-tasks">
-          {% for task in orphan_tasks %}
-            <li class="{% if task.is_completed %}done{% endif %}">
-              <span>{% if task.is_completed %}☑{% else %}☐{% endif %}</span>
-              <span>{{ task.title }}</span>
-            </li>
-          {% empty %}
+          {% if default_list %}
+            {% for task in default_list.tasks.all %}
+              <li class="{% if task.is_completed %}done{% endif %}">
+                <span>{% if task.is_completed %}☑{% else %}☐{% endif %}</span>
+                <span>{{ task.title }}</span>
+              </li>
+            {% empty %}
+              <li style="opacity:0.65;">No unfiled tasks yet.</li>
+            {% endfor %}
+          {% else %}
             <li style="opacity:0.65;">No unfiled tasks yet.</li>
-          {% endfor %}
+          {% endif %}
         </ul>
         <div class="note-footer">
-          <span>{{ orphan_tasks|length|default:"0" }} task(s)</span>
+          <span>{{ default_list.tasks.count|default:"0" }} task(s)</span>
         </div>
       </article>
 
@@ -132,7 +136,7 @@
   </aside>
 </div>
 
-{% include "taskmanagement/partials/_notepad_modal.html" %}
-{% include "taskmanagement/partials/_add_task_modal.html" %}
+{% include "taskmanagement/modals/_notepad_modal.html" %}
+{% include "taskmanagement/modals/_add_task_modal.html" %}
 
 {% endblock %}
