@@ -160,6 +160,36 @@ def post_create(request):
     return render(request, "dashboard/post_form.html", {"form": form})
 
 @login_required
+def post_detail(request, pk):
+    post = get_object_or_404(
+        Post.objects.filter(Q(visibility=Visibility.PUBLIC) | Q(user=request.user))
+        .select_related("user", "user__profile")
+        .prefetch_related("attachments", "comments__commenter", "likes"),
+        pk=pk,
+    )
+
+    display_attachments = [
+        {
+            "link": link,
+            "data": link.get_display_data(),
+        }
+        for link in post.attachments.all()
+    ]
+
+    is_liked = PostLike.objects.filter(post=post, user=request.user).exists()
+
+    return render(
+        request,
+        "dashboard/post_detail.html",
+        {
+            "post": post,
+            "display_attachments": display_attachments,
+            "is_liked": is_liked,
+            "comment_form": CommentForm(),
+        },
+    )
+
+@login_required
 @require_POST
 def post_delete(request, pk):
     post = get_object_or_404(Post, pk=pk, user=request.user)

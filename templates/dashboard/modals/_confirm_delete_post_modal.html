@@ -2,12 +2,12 @@
   <div class="post-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-delete-post-title">
     <div class="post-modal-header">
       <span class="post-modal-label">Confirm Delete</span>
-      <h3 id="confirm-delete-post-title" class="post-modal-title">Delete this post?</h3>
+      <h3 id="confirm-delete-post-title" class="post-modal-title">Delete this item?</h3>
     </div>
 
     <div class="post-modal-body">
-      <p style="margin: 0;">
-        This will permanently remove the post, its likes, and all comments. Any live-linked tasks in your corkboard will <strong>not</strong> be deleted.
+      <p id="confirm-delete-post-body" style="margin: 0;">
+        This action cannot be undone.
       </p>
     </div>
 
@@ -30,19 +30,21 @@
     const form = document.getElementById("confirm-delete-post-form");
     const nextInput = document.getElementById("confirm-delete-post-next");
     const titleEl = document.getElementById("confirm-delete-post-title");
+    const bodyEl = document.getElementById("confirm-delete-post-body");
     const cancelBtn = document.getElementById("confirm-delete-post-cancel");
 
     if (!backdrop) return;
 
-    function openDeletePostModal(deleteUrl, postLabel, redirectNext) {
+    function openDeleteModal(deleteUrl, heading, bodyText, redirectNext) {
       form.action = deleteUrl;
       nextInput.value = redirectNext || "";
-      titleEl.textContent = postLabel ? `Delete "${postLabel}"?` : "Delete this post?";
+      titleEl.textContent = heading || "Delete this item?";
+      bodyEl.textContent = bodyText || "This action cannot be undone.";
       backdrop.classList.add("is-open");
       backdrop.setAttribute("aria-hidden", "false");
     }
 
-    function closeDeletePostModal() {
+    function closeDeleteModal() {
       backdrop.classList.remove("is-open");
       backdrop.setAttribute("aria-hidden", "true");
       form.action = "";
@@ -54,16 +56,17 @@
       if (!btn) return;
       e.preventDefault();
       e.stopPropagation();
-      openDeletePostModal(
+      openDeleteModal(
         btn.dataset.deleteUrl,
-        btn.dataset.postTitle,
+        btn.dataset.deleteHeading || (btn.dataset.postTitle ? `Delete "${btn.dataset.postTitle}"?` : "Delete this post?"),
+        btn.dataset.deleteBody || "This will permanently remove the post, its likes, and all comments. Live-linked tasks will not be deleted.",
         btn.dataset.deleteNext
       );
     });
 
-    cancelBtn.addEventListener("click", closeDeletePostModal);
+    cancelBtn.addEventListener("click", closeDeleteModal);
     backdrop.addEventListener("click", (e) => {
-      if (e.target === backdrop) closeDeletePostModal();
+      if (e.target === backdrop) closeDeleteModal();
     });
   })();
 </script>

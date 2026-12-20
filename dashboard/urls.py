@@ -7,6 +7,7 @@ urlpatterns = [
     path("admin-panel/", views.AdminDashboardView.as_view(), name="admin_dashboard"),
 
     path("posts/new/", views.post_create, name="post_create"),
+    path("posts/<int:pk>/", views.post_detail, name="post_detail"),
     path("posts/<int:pk>/delete/", views.post_delete, name="post_delete"),
     path("posts/<int:pk>/like/", views.toggle_post_like, name="toggle_post_like"),
     path("posts/<int:pk>/comment/", views.add_comment, name="add_comment"),

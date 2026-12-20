@@ -24,7 +24,10 @@
     </div>
 
     {% for post in posts %}
-      <article class="post-card">
+      <article
+        class="post-card post-card-clickable"
+        data-post-url="{% url 'post_detail' post.pk %}"
+      >
         <div class="post-header" style="justify-content: space-between;">
           <div style="display: flex; align-items: center; gap: 12px;">
             <div class="post-avatar">{{ post.user.username|first|upper }}</div>
@@ -57,10 +60,10 @@
         {% if post.title %}
           <h3 class="post-title">{{ post.title }}</h3>
         {% endif %}
-        <p class="post-body">{{ post.body|linebreaksbr }}</p>
+        <p class="post-body">{{ post.body|truncatechars:220|linebreaksbr }}</p>
 
         <!-- ATTACHMENTS (Multiple, LIVE or SNAPSHOT) -->
-        {% for item in post.display_attachments %}
+        {% for item in post.display_attachments|slice:":2" %}
           {% with att=item.data link=item.link %}
             {% if att %}
               <div class="post-attachment {% if link.mode == 'SNAPSHOT' %}snapshot{% endif %}">
@@ -126,6 +129,11 @@
             {% endif %}
           {% endwith %}
         {% endfor %}
+        {% if post.display_attachments|length > 2 %}
+          <div style="font-size: 0.82rem; color: #5c4f3e; font-style: italic; margin-bottom: 12px;">
+            + {{ post.display_attachments|length|add:"-2" }} more attachment{{ post.display_attachments|length|add:"-2"|pluralize }} — click to view full post
+          </div>
+        {% endif %}
 
         <!-- LIKES & COMMENT COUNT -->
         <div class="post-actions">
@@ -142,20 +150,31 @@
 
         <!-- COMMENTS -->
         <div class="post-comments">
-          {% for comment in post.comments.all %}
+          {% for comment in post.comments.all|slice:":2" %}
             <div class="comment-item" style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
               <div>
                 <span class="comment-author">@{{ comment.commenter.username }}</span>
                 <span>{{ comment.body }}</span>
               </div>
               {% if comment.commenter == user or post.user == user %}
-                <form method="post" action="{% url 'delete_comment' comment.pk %}" style="margin: 0;">
-                  {% csrf_token %}
-                  <button type="submit" style="background: none; border: none; color: #a61e1e; font-weight: 700; cursor: pointer; font-size: 0.8rem;" title="Delete comment">✕</button>
-                </form>
+                <button
+                  type="button"
+                  style="background: none; border: none; color: #a61e1e; font-weight: 700; cursor: pointer; font-size: 0.8rem;"
+                  title="Delete comment"
+                  data-open-delete-post
+                  data-delete-url="{% url 'delete_comment' comment.pk %}"
+                  data-delete-heading="Delete this comment?"
+                  data-delete-body="This comment will be permanently removed."
+                  data-delete-next="{{ request.path }}"
+                >✕</button>
               {% endif %}
             </div>
           {% endfor %}
+          {% if post.comments.count > 2 %}
+            <a href="{% url 'post_detail' post.pk %}" style="font-size: 0.82rem; color: #5c4f3e; text-decoration: none; font-weight: 700;">
+              View all {{ post.comments.count }} comments →
+            </a>
+          {% endif %}
 
           <form method="post" action="{% url 'add_comment' post.pk %}" class="comment-form">
             {% csrf_token %}
@@ -186,6 +205,15 @@
     <div class="divider-tab"></div>
   </aside> -->
 </div>
+
+<script>
+  document.querySelectorAll(".post-card-clickable").forEach((card) => {
+    card.addEventListener("click", (e) => {
+      if (e.target.closest("a, button, form, input, textarea, select")) return;
+      window.location.href = card.dataset.postUrl;
+    });
+  });
+</script>
 
 {% include "dashboard/modals/_confirm_delete_post_modal.html" %}
 
