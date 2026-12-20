@@ -21,21 +21,31 @@ def tasklist_modal_create(request):
     if not new_title:
         return JsonResponse({"ok": False, "error": "Title is required"}, status=400)
 
-    tasklist = TaskList.objects.create(user=request.user, title=new_title)
+    tasklist = TaskList.objects.create(
+        user=request.user,
+        title=new_title,
+        desc=(payload.get("desc") or "").strip(),
+        visibility=payload.get("visibility") or Visibility.PRIVATE,
+    )
 
     for item in payload.get("tasks", []):
         title = (item.get("title") or "").strip()
         if not title:
             continue
         is_completed = bool(item.get("is_completed", False))
+        task_status = item.get("task_status") or (
+            Task.StatusChoices.DONE if is_completed else Task.StatusChoices.TODO
+        )
         Task.objects.create(
             tasklist=tasklist,
             title=title,
+            desc=(item.get("desc") or "").strip(),
             is_completed=is_completed,
-            task_status=Task.StatusChoices.DONE if is_completed else Task.StatusChoices.TODO,
+            task_status=task_status,
         )
 
     return JsonResponse({"ok": True, "id": tasklist.pk})
+
 
 @login_required
 def tasklist_modal_save(request, pk):
@@ -48,29 +58,31 @@ def tasklist_modal_save(request, pk):
     except json.JSONDecodeError:
         return JsonResponse({"ok": False, "error": "Invalid JSON"}, status=400)
 
-    # 1. Rename tasklist
     new_title = (payload.get("title") or "").strip()
     if new_title:
         tasklist.title = new_title
-        tasklist.save(update_fields=["title", "updated_at"])
+    tasklist.desc = (payload.get("desc") or "").strip()
+    tasklist.visibility = payload.get("visibility") or tasklist.visibility
+    tasklist.save(update_fields=["title", "desc", "visibility", "updated_at"])
 
-    # 2. Delete removed tasks
     deleted_ids = payload.get("deleted_ids", [])
     if deleted_ids:
         Task.objects.filter(tasklist=tasklist, pk__in=deleted_ids).delete()
 
-    # 3. Update existing tasks & create new ones (no position needed)
     for item in payload.get("tasks", []):
         title = (item.get("title") or "").strip()
         if not title:
             continue
         is_completed = bool(item.get("is_completed", False))
-        task_status = Task.StatusChoices.DONE if is_completed else Task.StatusChoices.TODO
+        task_status = item.get("task_status") or (
+            Task.StatusChoices.DONE if is_completed else Task.StatusChoices.TODO
+        )
         task_id = item.get("id")
 
         if task_id:
             Task.objects.filter(tasklist=tasklist, pk=task_id).update(
                 title=title,
+                desc=(item.get("desc") or "").strip(),
                 is_completed=is_completed,
                 task_status=task_status,
             )
@@ -78,6 +90,7 @@ def tasklist_modal_save(request, pk):
             Task.objects.create(
                 tasklist=tasklist,
                 title=title,
+                desc=(item.get("desc") or "").strip(),
                 is_completed=is_completed,
                 task_status=task_status,
             )
@@ -152,6 +165,44 @@ def tasklist_delete(request, pk):
         return redirect("taskmanagement:tasklist_list")
     return render(request, "taskmanagement/tasklist_confirm_delete.html", {"tasklist": tasklist})
 
+@login_required
+def task_modal_create(request):
+    if request.method != "POST":
+        return JsonResponse({"ok": False, "error": "POST required"}, status=405)
+
+    try:
+        payload = json.loads(request.body)
+    except json.JSONDecodeError:
+        return JsonResponse({"ok": False, "error": "Invalid JSON"}, status=400)
+
+    title = (payload.get("title") or "").strip()
+    if not title:
+        return JsonResponse({"ok": False, "error": "Task title is required"}, status=400)
+
+    tasklist_id = payload.get("tasklist_id")
+    if tasklist_id:
+        tasklist = get_object_or_404(TaskList, pk=tasklist_id, user=request.user)
+    else:
+        # Sends unfiled tasks to the default list so Task.tasklist stays valid
+        tasklist, _ = TaskList.objects.get_or_create(
+            user=request.user,
+            title="Unfiled & Unsorted",
+            defaults={"visibility": Visibility.PRIVATE},
+        )
+
+    is_completed = bool(payload.get("is_completed", False))
+    task_status = payload.get("task_status") or (
+        Task.StatusChoices.DONE if is_completed else Task.StatusChoices.TODO
+    )
+    task = Task.objects.create(
+        tasklist=tasklist,
+        title=title,
+        desc=(payload.get("desc") or "").strip(),
+        is_completed=is_completed,
+        task_status=task_status,
+    )
+
+    return JsonResponse({"ok": True, "id": task.pk})
 
 @login_required
 def task_create(request, tasklist_pk):

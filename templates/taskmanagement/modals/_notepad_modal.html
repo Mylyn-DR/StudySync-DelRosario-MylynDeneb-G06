@@ -1,0 +1,215 @@
+<div id="notepad-modal-backdrop" class="notepad-modal-backdrop" aria-hidden="true">
+  <div class="notepad-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title-input">
+    <div class="notepad-modal-header">
+        <span class="notepad-modal-label">Task List Notepad</span>
+        <input type="text" id="modal-title-input" class="notepad-title-input" placeholder="Task list title">
+        <textarea id="modal-desc-input" class="modal-add-input" rows="2" placeholder="Task list description (optional)" style="width:100%; box-sizing:border-box; margin-top:4px;"></textarea>
+        <div style="display:flex; align-items:center; gap:8px; margin-top:4px;">
+            <label for="modal-visibility-select" class="notepad-modal-label" style="margin:0;">Visibility:</label>
+            <select id="modal-visibility-select" class="modal-add-input" style="padding:4px 8px;">
+            <option value="PRIVATE">Private</option>
+            <option value="PUBLIC">Public</option>
+            <option value="ONLYME">Only Me</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="notepad-modal-body">
+      <ul id="modal-task-list" class="modal-task-list"></ul>
+
+      <div class="modal-add-row">
+        <input type="text" id="modal-new-task-input" class="modal-add-input" placeholder="Add a new task...">
+        <button type="button" id="modal-add-task-btn" class="modal-btn cancel">+ Add</button>
+      </div>
+    </div>
+
+    <div class="notepad-modal-footer">
+      <button type="button" id="modal-cancel-btn" class="modal-btn cancel">Cancel</button>
+      <button type="button" id="modal-save-btn" class="modal-btn save">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  (() => {
+    const backdrop = document.getElementById("notepad-modal-backdrop");
+    const titleInput = document.getElementById("modal-title-input");
+    const taskListEl = document.getElementById("modal-task-list");
+    const newTaskInput = document.getElementById("modal-new-task-input");
+    const addTaskBtn = document.getElementById("modal-add-task-btn");
+    const cancelBtn = document.getElementById("modal-cancel-btn");
+    const saveBtn = document.getElementById("modal-save-btn");
+    const descInput = document.getElementById("modal-desc-input");
+    const visibilitySelect = document.getElementById("modal-visibility-select");
+
+    let activeSaveUrl = null;
+    let draftTasks = [];
+    let deletedIds = [];
+
+    function getCsrfToken() {
+      const match = document.cookie.match(/csrftoken=([^;]+)/);
+      return match ? match[1] : "";
+    }
+
+    function renderTasks() {
+      taskListEl.innerHTML = "";
+      draftTasks.forEach((task, index) => {
+        const statusSelect = document.createElement("select");
+        statusSelect.className = "modal-icon-btn";
+        [["TODO", "To Do"],["PENDING", "Pending"],["DONE", "Done"],].forEach(([val, label]) => {
+        const opt = document.createElement("option");
+        opt.value = val;
+        opt.textContent = label;
+        statusSelect.appendChild(opt);
+        });
+        statusSelect.value = task.task_status || (task.is_completed ? "DONE" : "TODO");
+        statusSelect.addEventListener("change", () => {
+        task.task_status = statusSelect.value;
+        if (task.task_status === "DONE") {
+            task.is_completed = true;
+            checkbox.checked = true;
+            li.classList.add("is-done");
+        }
+        });
+
+        // Optional task description right under the title input
+            const taskDescInput = document.createElement("input");
+            taskDescInput.type = "text";
+            taskDescInput.className = "modal-task-input";
+            taskDescInput.style.fontSize = "0.8rem";
+            taskDescInput.style.opacity = "0.8";
+            taskDescInput.placeholder = "Description (optional)";
+            taskDescInput.value = task.desc || "";
+            taskDescInput.addEventListener("input", () => {
+            task.desc = taskDescInput.value;
+        });
+
+        const textWrap = document.createElement("div");
+        textWrap.style.flex = "1";
+        textWrap.style.display = "flex";
+        textWrap.style.flexDirection = "column";
+        textWrap.append(input, taskDescInput);
+
+        li.append(checkbox, textWrap, statusSelect, delBtn);
+      });
+    }
+
+    function openModal(tasklistId) {
+        const noteEl = document.getElementById(`note-${tasklistId}`);
+        const dataEl = document.getElementById(`data-tasklist-${tasklistId}`);
+        if (!noteEl || !dataEl) return;
+
+        const data = JSON.parse(dataEl.textContent);
+        activeSaveUrl = noteEl.dataset.saveUrl;
+        titleInput.value = data.title;
+        draftTasks = data.tasks.map((t) => ({ ...t }));
+        deletedIds = [];
+        newTaskInput.value = "";
+        descInput.value = data.desc || "";
+        visibilitySelect.value = data.visibility || "PRIVATE";
+        renderTasks();
+        backdrop.classList.add("is-open");
+        backdrop.setAttribute("aria-hidden", "false");
+        }
+
+    function closeModal() {
+        backdrop.classList.remove("is-open");
+        backdrop.setAttribute("aria-hidden", "true");
+        activeSaveUrl = null;
+        draftTasks = [];
+        deletedIds = [];
+    }
+
+    function addTask() {
+        const text = newTaskInput.value.trim();
+        if (!text) return;
+        draftTasks.push({
+            id: null,
+            title: text,
+            desc: "",
+            task_status: "TODO",
+            is_completed: false,
+        });
+        newTaskInput.value = "";
+        renderTasks();
+        taskListEl.scrollTop = taskListEl.scrollHeight;
+    }
+
+    document.querySelectorAll("[data-open-modal]").forEach((el) => {
+      el.addEventListener("click", (e) => {
+        e.preventDefault();
+        openModal(el.getAttribute("data-open-modal"));
+      });
+    });
+
+    addTaskBtn.addEventListener("click", addTask);
+    newTaskInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        addTask();
+      }
+    });
+
+    cancelBtn.addEventListener("click", closeModal);
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop) closeModal();
+    });
+
+    saveBtn.addEventListener("click", async () => {
+        if (!activeSaveUrl) return;
+        const title = titleInput.value.trim();
+        if (!title) {
+            alert("Please enter a title for the task list.");
+            titleInput.focus();
+            return;
+        }
+        saveBtn.disabled = true;
+        saveBtn.textContent = "Saving...";
+        try {
+            const res = await fetch(activeSaveUrl, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": getCsrfToken(),
+            },
+            body: JSON.stringify({
+                title: titleInput.value.trim(),
+                desc: descInput.value.trim(),
+                visibility: visibilitySelect.value,
+                tasks: draftTasks,
+                deleted_ids: deletedIds,
+            }),});
+
+            if (!res.ok) throw new Error("Save failed");
+            window.location.reload();
+        } catch (err) {
+            alert("Could not save changes. Please try again.");
+            saveBtn.disabled = false;
+            saveBtn.textContent = "Save Changes";
+        }
+    });
+    
+    function openCreateModal(createUrl) {
+        activeSaveUrl = createUrl;
+        titleInput.value = "";
+        draftTasks = [];
+        deletedIds = [];
+        newTaskInput.value = "";
+        descInput.value = "";
+        visibilitySelect.value = "PRIVATE";
+        renderTasks();
+        backdrop.classList.add("is-open");
+        backdrop.setAttribute("aria-hidden", "false");
+        titleInput.focus();
+        }
+
+    const addTasklistBtn = document.getElementById("add-tasklist-btn");
+        if (addTasklistBtn) {
+        addTasklistBtn.addEventListener("click", (e) => {
+            e.preventDefault();
+            openCreateModal(addTasklistBtn.dataset.createUrl);
+        });
+    }
+    
+    })();
+</script>
