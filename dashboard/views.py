@@ -79,33 +79,38 @@ class AdminDashboardView(LoginRequiredMixin, UserPassesTestMixin, TemplateView):
         return context
 
 # ---------------- POST & COMMENT VIEWS ----------------
+from django.shortcuts import get_object_or_404, redirect, render
+
 @login_required
-@require_POST
 def post_create(request):
-    form = PostForm(request.POST, user=request.user)
-    if form.is_valid():
-        post = form.save(commit=False)
-        post.user = request.user
-        post.save()
+    if request.method == "POST":
+        form = PostForm(request.POST, user=request.user)
+        if form.is_valid():
+            post = form.save(commit=False)
+            post.user = request.user
+            post.save()
 
-        attachment_val = form.cleaned_data.get("attachment")
-        if attachment_val and ":" in attachment_val:
-            entity_type, raw_id = attachment_val.split(":", 1)
-            entity = _resolve_owned_entity(request.user, entity_type, int(raw_id))
-            if entity:
-                mode = form.cleaned_data.get("attachment_mode") or PostLink.ModeChoices.LIVE
-                PostLink.objects.create(
-                    post=post,
-                    entity_type=entity_type,
-                    entity_id=entity.pk,
-                    mode=mode,
-                    snapshot_data=_build_snapshot(entity_type, entity),
-                )
+            attachment_val = form.cleaned_data.get("attachment")
+            if attachment_val and ":" in attachment_val:
+                entity_type, raw_id = attachment_val.split(":", 1)
+                entity = _resolve_owned_entity(request.user, entity_type, int(raw_id))
+                if entity:
+                    mode = form.cleaned_data.get("attachment_mode") or PostLink.ModeChoices.LIVE
+                    PostLink.objects.create(
+                        post=post,
+                        entity_type=entity_type,
+                        entity_id=entity.pk,
+                        mode=mode,
+                        snapshot_data=_build_snapshot(entity_type, entity),
+                    )
 
-        messages.success(request, "Post published!")
-    else:
+            messages.success(request, "Post published!")
+            return redirect("user_dashboard")
         messages.error(request, "Could not publish post. Please check your input.")
-    return redirect(request.POST.get("next") or "user_dashboard")
+    else:
+        form = PostForm(user=request.user)
+
+    return render(request, "dashboard/post_form.html", {"form": form})
 
 @login_required
 @require_POST

@@ -1,22 +1,160 @@
 {% extends "base.html" %}
 
+{% load static %}
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'styles/dashboard.css' %}">
+{% endblock %}
+
 {% block content %}
-<div class="notebook-sheet">
-  <div class="sheet-header">
-    <div>
-      <span class="bookmark-tab">Student Desk // {{ user.get_role_display }}</span>
-      <h2>Welcome back, {{ user.first_name|default:user.username }}!</h2>
+<div class="dashboard-shell">
+  <!-- SCROLLABLE MAIN NOTEBOOK PAGE -->
+  <main class="notebook-main">
+    <div class="sheet-header">
+      <div>
+        <span class="bookmark-tab">Student Desk // {{ user.get_role_display }}</span>
+        <h2>Welcome back, {{ user.first_name|default:user.username }}!</h2>
+      </div>
+      <div style="display:flex; flex-direction:column; align-items:flex-end; gap:8px;">
+        <span class="status-pill">Status: {{ user.profile.status|default:"Ready to study" }}</span>
+        <a href="{% url 'post_create' %}" class="post-action-btn" style="text-decoration:none; background:#c97f42; color:#fffdf7;">
+          + New Post
+        </a>
+      </div>
     </div>
-    <div>
-      <span class="status-pill">Status: {{ user.profile.status|default:"Ready to study" }}</span>
-    </div>
-  </div>
-  
-  <div class="index-card" style="background: rgba(255, 253, 247, 0.85);">
-    <div class="card-label" style="margin-bottom:8px;">Student Notebook Dossier</div>
-    <p style="margin:4px 0; font-size:0.88rem;"><strong>Handle:</strong> @{{ user.username }} ({{ user.email }})</p>
-    <p style="margin:4px 0 12px 0; font-size:0.88rem;"><strong>Study Bio:</strong> {{ user.profile.bio|default:"No bio added yet." }}</p>
-    <a href="{% url 'profile' %}" class="btn-link">Edit Profile &amp; Photo</a>
-  </div>
+
+    <!-- DUMMY POST PREVIEW -->
+    <article class="post-card">
+      
+      <div class="post-header">
+        <div class="post-avatar">{{ user.username|first|upper }}</div>
+        <div class="post-author-meta">
+          <span class="post-author-name">{{ user.first_name|default:user.username }}</span>
+          <span class="post-author-handle">@{{ user.username }} · Just now</span>
+        </div>
+      </div>
+
+      <h3 class="post-title">Finished my study plan for the week</h3>
+      <p class="post-body">
+        Finally organized all my tasks on the corkboard. Sharing this here as a preview of what a real post will look like on the notebook feed!
+      </p>
+
+      <!-- ATTACHED TASKLIST (LIVE MODE) -->
+      <div class="post-attachment">
+        <div class="attachment-header">
+          <h4 class="attachment-title">Finals Week Study Plan</h4>
+          <div class="attachment-badges">
+            <span class="attachment-badge">Task List</span>
+            <span class="attachment-badge live">● Live</span>
+          </div>
+        </div>
+
+        <ul class="attachment-tasks">
+          <li class="attachment-task-item">
+            <div class="attachment-task-left done">
+              <span>☑</span>
+              <span>Read Chapters 4 &amp; 5</span>
+            </div>
+            <span class="attachment-task-status">Done</span>
+          </li>
+          <li class="attachment-task-item">
+            <div class="attachment-task-left">
+              <span>☐</span>
+              <span>Finish Django views cleanup</span>
+            </div>
+            <span class="attachment-task-status">To Do</span>
+          </li>
+          <li class="attachment-task-item">
+            <div class="attachment-task-left">
+              <span>☐</span>
+              <span>Practice SQL join queries</span>
+            </div>
+            <span class="attachment-task-status">Pending</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="post-actions">
+        <button type="button" class="post-action-btn">♡ Like (3)</button>
+        <span style="font-size:0.84rem; color:#5c4f3e;">2 comments</span>
+      </div>
+
+      <div class="post-comments">
+        <div class="comment-item">
+          <span class="comment-author">@classmate_one</span>
+          <span>Good luck with the study plan!</span>
+        </div>
+        <div class="comment-item">
+          <span class="comment-author">@studybuddy</span>
+          <span>Looks super clean, let's review tomorrow.</span>
+        </div>
+
+        <form class="comment-form" onsubmit="return false;">
+          <input type="text" class="comment-input" placeholder="Write a comment...">
+          <button type="submit" class="post-action-btn">Post</button>
+        </form>
+      </div>
+    </article>
+
+    <!-- DUMMY POST 2: SINGLE TASK (SNAPSHOT MODE) -->
+    <article class="post-card">
+      <div class="post-header">
+        <div class="post-avatar" style="background: #d8f5d0;">S</div>
+        <div class="post-author-meta">
+          <span class="post-author-name">StudyBuddy</span>
+          <span class="post-author-handle">@studybuddy · 2h ago</span>
+        </div>
+      </div>
+
+      <h3 class="post-title">Finally knocked this out!</h3>
+      <p class="post-body">
+        Sharing a snapshot of this task before I reorganize my corkboard later tonight.
+      </p>
+
+      <!-- ATTACHED TASK (SNAPSHOT MODE) -->
+      <div class="post-attachment snapshot">
+        <div class="attachment-header">
+          <h4 class="attachment-title">Submit Project Proposal</h4>
+          <div class="attachment-badges">
+            <span class="attachment-badge">Task</span>
+            <span class="attachment-badge snapshot">Snapshot</span>
+          </div>
+        </div>
+        <p style="margin: 0 0 8px 0; font-size: 0.84rem; color: #4a3f31;">
+          From: <strong>Software Engineering</strong> · Status: <strong>Done</strong>
+        </p>
+        <div class="attachment-task-left done" style="font-size: 0.88rem;">
+          <span>☑</span>
+          <span>Marked completed at time of posting (read-only)</span>
+        </div>
+      </div>
+
+      <div class="post-actions">
+        <button type="button" class="post-action-btn">♡ Like (7)</button>
+        <span style="font-size:0.84rem; color:#5c4f3e;">1 comment</span>
+      </div>
+
+      <div class="post-comments">
+        <div class="comment-item">
+          <span class="comment-author">@{{ user.username }}</span>
+          <span>Nice work! One less thing to worry about.</span>
+        </div>
+
+        <form class="comment-form" onsubmit="return false;">
+          <input type="text" class="comment-input" placeholder="Write a comment...">
+          <button type="submit" class="post-action-btn">Post</button>
+        </form>
+      </div>
+    </article>
+
+  </main>
+
+  <!-- RIGHT-SIDE BLANK NOTEBOOK DIVIDERS -->
+  <!-- FOR FUTURE IMPLEMENTATIONS! -->
+  <!-- <aside class="notebook-dividers" aria-label="Notebook dividers">
+    <div class="divider-tab"></div>
+    <div class="divider-tab"></div>
+    <div class="divider-tab"></div>
+    <div class="divider-tab"></div>
+  </aside> -->
 </div>
 {% endblock %}

@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'styles/dashboard.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-shell">
+  <main class="notebook-main">
+    <div class="sheet-header">
+      <div>
+        <span class="bookmark-tab">Student Desk // New Entry</span>
+        <h2>Create a New Post</h2>
+      </div>
+      <div>
+        <a href="{% url 'user_dashboard' %}" class="post-action-btn" style="text-decoration:none;">
+          ← Back to Feed
+        </a>
+      </div>
+    </div>
+
+    <article class="post-card">
+      <form method="post">
+        {% csrf_token %}
+
+        <div style="margin-bottom:14px;">
+          <label for="{{ form.title.id_for_label }}" style="display:block; font-weight:700; font-size:0.88rem; margin-bottom:4px;">
+            Title (optional)
+          </label>
+          {{ form.title }}
+          {% if form.title.errors %}
+            <div style="color:#a61e1e; font-size:0.82rem; margin-top:4px;">{{ form.title.errors }}</div>
+          {% endif %}
+        </div>
+
+        <div style="margin-bottom:14px;">
+          <label for="{{ form.body.id_for_label }}" style="display:block; font-weight:700; font-size:0.88rem; margin-bottom:4px;">
+            Post Content
+          </label>
+          {{ form.body }}
+          {% if form.body.errors %}
+            <div style="color:#a61e1e; font-size:0.82rem; margin-top:4px;">{{ form.body.errors }}</div>
+          {% endif %}
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px;">
+          <div>
+            <label for="{{ form.visibility.id_for_label }}" style="display:block; font-weight:700; font-size:0.88rem; margin-bottom:4px;">
+              Visibility
+            </label>
+            {{ form.visibility }}
+          </div>
+          <div>
+            <label for="{{ form.attachment_mode.id_for_label }}" style="display:block; font-weight:700; font-size:0.88rem; margin-bottom:4px;">
+              Attachment Mode
+            </label>
+            {{ form.attachment_mode }}
+          </div>
+        </div>
+
+        <div style="margin-bottom:18px;">
+          <label for="{{ form.attachment.id_for_label }}" style="display:block; font-weight:700; font-size:0.88rem; margin-bottom:4px;">
+            Attach a TaskList or Task
+          </label>
+          {{ form.attachment }}
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:10px; border-top:1.5px dashed #8c7b65; padding-top:14px;">
+          <a href="{% url 'user_dashboard' %}" class="post-action-btn" style="text-decoration:none;">
+            Cancel
+          </a>
+          <button type="submit" class="post-action-btn" style="background:#c97f42; color:#fffdf7;">
+            Publish Post
+          </button>
+        </div>
+      </form>
+    </article>
+  </main>
+</div>
+
+<style>
+  .post-card input[type="text"],
+  .post-card textarea,
+  .post-card select {
+    width: 100%;
+    box-sizing: border-box;
+    font-family: inherit;
+    font-size: 0.92rem;
+    padding: 8px 10px;
+    border: 2px solid #2f261c;
+    border-radius: 3px;
+    background: #fffdf7;
+    color: #2f261c;
+  }
+  .post-card input[type="text"]:focus,
+  .post-card textarea:focus,
+  .post-card select:focus {
+    outline: none;
+    background: #fff6b8;
+  }
+</style>
+{% endblock %}
