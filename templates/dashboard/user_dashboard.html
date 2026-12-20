@@ -22,130 +22,151 @@
       </div>
     </div>
 
-    <!-- DUMMY POST PREVIEW -->
-    <article class="post-card">
-      
-      <div class="post-header">
-        <div class="post-avatar">{{ user.username|first|upper }}</div>
-        <div class="post-author-meta">
-          <span class="post-author-name">{{ user.first_name|default:user.username }}</span>
-          <span class="post-author-handle">@{{ user.username }} · Just now</span>
-        </div>
-      </div>
-
-      <h3 class="post-title">Finished my study plan for the week</h3>
-      <p class="post-body">
-        Finally organized all my tasks on the corkboard. Sharing this here as a preview of what a real post will look like on the notebook feed!
-      </p>
-
-      <!-- ATTACHED TASKLIST (LIVE MODE) -->
-      <div class="post-attachment">
-        <div class="attachment-header">
-          <h4 class="attachment-title">Finals Week Study Plan</h4>
-          <div class="attachment-badges">
-            <span class="attachment-badge">Task List</span>
-            <span class="attachment-badge live">● Live</span>
+    {% for post in posts %}
+      <article class="post-card">
+        <div class="post-header" style="justify-content: space-between;">
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <div class="post-avatar">{{ post.user.username|first|upper }}</div>
+            <div class="post-author-meta">
+              <span class="post-author-name">{{ post.user.first_name|default:post.user.username }}</span>
+              <span class="post-author-handle">
+                @{{ post.user.username }} · {{ post.created_at|timesince }} ago
+                {% if post.visibility != "PUBLIC" %}
+                  · <strong>{{ post.get_visibility_display }}</strong>
+                {% endif %}
+              </span>
+            </div>
           </div>
+
+          {% if post.user == user %}
+            <form method="post" action="{% url 'post_delete' post.pk %}" style="margin: 0;">
+              {% csrf_token %}
+              <button type="submit" class="post-action-btn" style="background: #ffe0e0;">Delete</button>
+            </form>
+          {% endif %}
         </div>
 
-        <ul class="attachment-tasks">
-          <li class="attachment-task-item">
-            <div class="attachment-task-left done">
-              <span>☑</span>
-              <span>Read Chapters 4 &amp; 5</span>
+        {% if post.title %}
+          <h3 class="post-title">{{ post.title }}</h3>
+        {% endif %}
+        <p class="post-body">{{ post.body|linebreaksbr }}</p>
+
+        <!-- ATTACHMENTS (Multiple, LIVE or SNAPSHOT) -->
+        {% for item in post.display_attachments %}
+          {% with att=item.data link=item.link %}
+            {% if att %}
+              <div class="post-attachment {% if link.mode == 'SNAPSHOT' %}snapshot{% endif %}">
+                <div class="attachment-header">
+                  <h4 class="attachment-title">{{ att.title }}</h4>
+                  <div class="attachment-badges">
+                    <span class="attachment-badge">
+                      {% if att.type == "TASKLIST" %}Task List{% else %}Task{% endif %}
+                    </span>
+                    {% if link.mode == "LIVE" %}
+                      <span class="attachment-badge live">● Live</span>
+                    {% else %}
+                      <span class="attachment-badge snapshot">Snapshot</span>
+                    {% endif %}
+                  </div>
+                </div>
+
+                {% if att.type == "TASKLIST" %}
+                  <ul class="attachment-tasks">
+                    {% for task in att.tasks %}
+                      <li class="attachment-task-item">
+                        <div class="attachment-task-left {% if task.is_completed %}done{% endif %}">
+                          {% if link.mode == "LIVE" and post.user == user %}
+                            <form method="post" action="{% url 'toggle_post_task' post.pk task.id %}" style="margin: 0; display: inline;">
+                              {% csrf_token %}
+                              <button type="submit" style="background: none; border: none; padding: 0; cursor: pointer; font-size: 0.95rem;">
+                                {% if task.is_completed %}☑{% else %}☐{% endif %}
+                              </button>
+                            </form>
+                          {% else %}
+                            <span>{% if task.is_completed %}☑{% else %}☐{% endif %}</span>
+                          {% endif %}
+                          <span>{{ task.title }}</span>
+                        </div>
+                        <span class="attachment-task-status">{{ task.task_status|title }}</span>
+                      </li>
+                    {% empty %}
+                      <li style="opacity: 0.65; font-size: 0.84rem;">No tasks in this list yet.</li>
+                    {% endfor %}
+                  </ul>
+                {% else %}
+                  <p style="margin: 0 0 8px 0; font-size: 0.84rem; color: #4a3f31;">
+                    From: <strong>{{ att.tasklist_title }}</strong> · Status: <strong>{{ att.task_status|title }}</strong>
+                  </p>
+                  <div class="attachment-task-left {% if att.is_completed %}done{% endif %}" style="font-size: 0.88rem;">
+                    {% if link.mode == "LIVE" and post.user == user %}
+                      <form method="post" action="{% url 'toggle_post_task' post.pk att.id %}" style="margin: 0; display: inline;">
+                        {% csrf_token %}
+                        <button type="submit" style="background: none; border: none; padding: 0; cursor: pointer; font-size: 0.95rem;">
+                          {% if att.is_completed %}☑{% else %}☐{% endif %}
+                        </button>
+                      </form>
+                    {% else %}
+                      <span>{% if att.is_completed %}☑{% else %}☐{% endif %}</span>
+                    {% endif %}
+                    <span>
+                      {% if att.is_completed %}Completed{% else %}Not completed yet{% endif %}
+                      {% if link.mode == "SNAPSHOT" %}(read-only){% endif %}
+                    </span>
+                  </div>
+                {% endif %}
+              </div>
+            {% endif %}
+          {% endwith %}
+        {% endfor %}
+
+        <!-- LIKES & COMMENT COUNT -->
+        <div class="post-actions">
+          <form method="post" action="{% url 'toggle_post_like' post.pk %}" style="margin: 0;">
+            {% csrf_token %}
+            <button type="submit" class="post-action-btn" {% if post.pk in liked_post_ids %}style="background: #fff6b8;"{% endif %}>
+              {% if post.pk in liked_post_ids %}♥{% else %}♡{% endif %} Like ({{ post.likes.count }})
+            </button>
+          </form>
+          <span style="font-size: 0.84rem; color: #5c4f3e;">
+            {{ post.comments.count }} comment{{ post.comments.count|pluralize }}
+          </span>
+        </div>
+
+        <!-- COMMENTS -->
+        <div class="post-comments">
+          {% for comment in post.comments.all %}
+            <div class="comment-item" style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+              <div>
+                <span class="comment-author">@{{ comment.commenter.username }}</span>
+                <span>{{ comment.body }}</span>
+              </div>
+              {% if comment.commenter == user or post.user == user %}
+                <form method="post" action="{% url 'delete_comment' comment.pk %}" style="margin: 0;">
+                  {% csrf_token %}
+                  <button type="submit" style="background: none; border: none; color: #a61e1e; font-weight: 700; cursor: pointer; font-size: 0.8rem;" title="Delete comment">✕</button>
+                </form>
+              {% endif %}
             </div>
-            <span class="attachment-task-status">Done</span>
-          </li>
-          <li class="attachment-task-item">
-            <div class="attachment-task-left">
-              <span>☐</span>
-              <span>Finish Django views cleanup</span>
-            </div>
-            <span class="attachment-task-status">To Do</span>
-          </li>
-          <li class="attachment-task-item">
-            <div class="attachment-task-left">
-              <span>☐</span>
-              <span>Practice SQL join queries</span>
-            </div>
-            <span class="attachment-task-status">Pending</span>
-          </li>
-        </ul>
-      </div>
+          {% endfor %}
 
-      <div class="post-actions">
-        <button type="button" class="post-action-btn">♡ Like (3)</button>
-        <span style="font-size:0.84rem; color:#5c4f3e;">2 comments</span>
-      </div>
-
-      <div class="post-comments">
-        <div class="comment-item">
-          <span class="comment-author">@classmate_one</span>
-          <span>Good luck with the study plan!</span>
+          <form method="post" action="{% url 'add_comment' post.pk %}" class="comment-form">
+            {% csrf_token %}
+            <input type="text" name="body" class="comment-input" placeholder="Write a comment..." required>
+            <button type="submit" class="post-action-btn">Post</button>
+          </form>
         </div>
-        <div class="comment-item">
-          <span class="comment-author">@studybuddy</span>
-          <span>Looks super clean, let's review tomorrow.</span>
-        </div>
-
-        <form class="comment-form" onsubmit="return false;">
-          <input type="text" class="comment-input" placeholder="Write a comment...">
-          <button type="submit" class="post-action-btn">Post</button>
-        </form>
-      </div>
-    </article>
-
-    <!-- DUMMY POST 2: SINGLE TASK (SNAPSHOT MODE) -->
-    <article class="post-card">
-      <div class="post-header">
-        <div class="post-avatar" style="background: #d8f5d0;">S</div>
-        <div class="post-author-meta">
-          <span class="post-author-name">StudyBuddy</span>
-          <span class="post-author-handle">@studybuddy · 2h ago</span>
-        </div>
-      </div>
-
-      <h3 class="post-title">Finally knocked this out!</h3>
-      <p class="post-body">
-        Sharing a snapshot of this task before I reorganize my corkboard later tonight.
-      </p>
-
-      <!-- ATTACHED TASK (SNAPSHOT MODE) -->
-      <div class="post-attachment snapshot">
-        <div class="attachment-header">
-          <h4 class="attachment-title">Submit Project Proposal</h4>
-          <div class="attachment-badges">
-            <span class="attachment-badge">Task</span>
-            <span class="attachment-badge snapshot">Snapshot</span>
-          </div>
-        </div>
-        <p style="margin: 0 0 8px 0; font-size: 0.84rem; color: #4a3f31;">
-          From: <strong>Software Engineering</strong> · Status: <strong>Done</strong>
+      </article>
+    {% empty %}
+      <article class="post-card" style="text-align: center; padding: 36px 20px;">
+        <h3 class="post-title" style="margin-bottom: 6px;">No posts yet</h3>
+        <p class="post-body" style="color: #5c4f3e;">
+          Be the first to share a study update or attach a task list!
         </p>
-        <div class="attachment-task-left done" style="font-size: 0.88rem;">
-          <span>☑</span>
-          <span>Marked completed at time of posting (read-only)</span>
-        </div>
-      </div>
-
-      <div class="post-actions">
-        <button type="button" class="post-action-btn">♡ Like (7)</button>
-        <span style="font-size:0.84rem; color:#5c4f3e;">1 comment</span>
-      </div>
-
-      <div class="post-comments">
-        <div class="comment-item">
-          <span class="comment-author">@{{ user.username }}</span>
-          <span>Nice work! One less thing to worry about.</span>
-        </div>
-
-        <form class="comment-form" onsubmit="return false;">
-          <input type="text" class="comment-input" placeholder="Write a comment...">
-          <button type="submit" class="post-action-btn">Post</button>
-        </form>
-      </div>
-    </article>
-
+        <a href="{% url 'post_create' %}" class="post-action-btn" style="text-decoration: none; background: #c97f42; color: #fffdf7;">
+          + New Post
+        </a>
+      </article>
+    {% endfor %}
   </main>
 
   <!-- RIGHT-SIDE BLANK NOTEBOOK DIVIDERS -->

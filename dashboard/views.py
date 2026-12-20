@@ -66,6 +66,33 @@ class UserDashboardView(LoginRequiredMixin, UserPassesTestMixin, TemplateView):
     def test_func(self):
         return self.request.user.role == User.Role.USER
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        posts = (
+            Post.objects.filter(
+                Q(visibility=Visibility.PUBLIC) | Q(user=self.request.user)
+            )
+            .select_related("user", "user__profile")
+            .prefetch_related("attachments", "comments__commenter", "likes")
+            .order_by("-created_at")
+        )
+        # Attach precomputed display_data to each PostLink so the template stays simple
+        for post in posts:
+            post.display_attachments = [
+                {
+                    "link": link,
+                    "data": link.get_display_data(),
+                }
+                for link in post.attachments.all()
+            ]
+        liked_post_ids = set(
+            PostLike.objects.filter(user=self.request.user).values_list("post_id", flat=True)
+        )
+        context["posts"] = posts
+        context["liked_post_ids"] = liked_post_ids
+        context["comment_form"] = CommentForm()
+        return context
+
 class AdminDashboardView(LoginRequiredMixin, UserPassesTestMixin, TemplateView):
     template_name = "dashboard/admin_dashboard.html"
 
