@@ -1,6 +1,8 @@
 from django.urls import path
 from . import views
 
+app_name = "taskmanagement"
+
 urlpatterns = [
     path("", views.tasklist_list, name="tasklist_list"),
     path("lists/create/", views.tasklist_create, name="tasklist_create"),

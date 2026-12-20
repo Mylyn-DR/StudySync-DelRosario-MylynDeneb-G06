@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% load static %}
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'styles/corkboard.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="corkboard-wrapper">
+  <!-- LEFT SIDEBAR: Quick Jump -->
+  <aside class="tasklist-sidebar">
+    <h3 class="sidebar-title">Your Task Lists</h3>
+    <ul class="sidebar-list">
+      <li>
+        <a href="#note-default">
+          <span>Unfiled Tasks</span>
+          <span class="sidebar-count">{{ orphan_tasks|length|default:"0" }}</span>
+        </a>
+      </li>
+      {% for tasklist in tasklists %}
+        <li>
+          <a href="#note-{{ tasklist.pk }}">
+            <span>{{ tasklist.title|truncatechars:20 }}</span>
+            <span class="sidebar-count">{{ tasklist.tasks.count }}</span>
+          </a>
+        </li>
+      {% empty %}
+        <li style="font-size:0.84rem; color:#776855; padding:6px 4px;">
+          No task lists yet.
+        </li>
+      {% endfor %}
+    </ul>
+  </aside>
+
+  <!-- MAIN CORKBOARD -->
+  <main class="corkboard">
+    <div class="notes-grid">
+      <!-- DEFAULT NOTE: Tasks without a parent list -->
+      <article id="note-default" class="sticky-note default-note">
+        <div class="note-header">
+          <h4 class="note-title">General Tasks</h4>
+          <span class="visibility-badge">Default</span>
+        </div>
+        <p class="note-desc">Quick tasks that don't belong to a specific list yet.</p>
+        <ul class="note-tasks">
+          {% for task in orphan_tasks %}
+            <li class="{% if task.is_completed %}done{% endif %}">
+              <span>{% if task.is_completed %}☑{% else %}☐{% endif %}</span>
+              <span>{{ task.title }}</span>
+            </li>
+          {% empty %}
+            <li style="opacity:0.65;">No unfiled tasks.</li>
+          {% endfor %}
+        </ul>
+        <div class="note-footer">
+          <span>{{ orphan_tasks|length|default:"0" }} task(s)</span>
+        </div>
+      </article>
+
+      <!-- TASKLIST STICKY NOTES -->
+      {% for tasklist in tasklists %}
+        <article id="note-{{ tasklist.pk }}" class="sticky-note">
+          <div class="note-header">
+            <h4 class="note-title">
+              <a href="{% url 'taskmanagement:tasklist_detail' tasklist.pk %}">
+                {{ tasklist.title }}
+              </a>
+            </h4>
+            <span class="visibility-badge">{{ tasklist.get_visibility_display }}</span>
+          </div>
+
+          {% if tasklist.desc %}
+            <p class="note-desc">{{ tasklist.desc|truncatechars:85 }}</p>
+          {% endif %}
+
+          <ul class="note-tasks">
+            {% for task in tasklist.tasks.all|slice:":5" %}
+              <li class="{% if task.is_completed %}done{% endif %}">
+                <span>{% if task.is_completed %}☑{% else %}☐{% endif %}</span>
+                <span>{{ task.title|truncatechars:28 }}</span>
+              </li>
+            {% empty %}
+              <li style="opacity:0.65;">No tasks yet.</li>
+            {% endfor %}
+            {% if tasklist.tasks.count > 5 %}
+              <li style="opacity:0.75; font-style:italic;">+ {{ tasklist.tasks.count|add:"-5" }} more...</li>
+            {% endif %}
+          </ul>
+
+          <div class="note-footer">
+            <span>{{ tasklist.tasks.count }} task(s)</span>
+            <div>
+              <a href="{% url 'taskmanagement:tasklist_detail' tasklist.pk %}">Open</a>
+              ·
+              <a href="{% url 'taskmanagement:tasklist_update' tasklist.pk %}">Edit</a>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  </main>
+</div>
+
+<!-- LOWER-RIGHT NOTEPAD -->
+<a href="{% url 'taskmanagement:tasklist_create' %}" class="add-notepad" id="add-tasklist-notepad">
+  <div class="add-notepad-lines">+ Add a tasklist</div>
+  <div class="add-notepad-sub">Click to pin a new note</div>
+</a>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="notebook-sheet">
+  <div class="index-card" style="background: rgba(255, 253, 247, 0.9);">
+    <h2>Delete "{{ task.title }}"?</h2>
+    <form method="post" style="display:flex; gap:12px;">
+      {% csrf_token %}
+      <button type="submit" class="btn-link">Yes, delete</button>
+      <a href="{% url 'taskmanagement:tasklist_detail' task.tasklist.pk %}" class="btn-link">Cancel</a>
+    </form>
+  </div>
+</div>
+{% endblock %}
