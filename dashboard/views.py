@@ -5,8 +5,53 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect
 from django.views.decorators.http import require_POST
 from django.views.generic import TemplateView, View
-from accounts.models import User
 
+from accounts.models import User
+from taskmanagement.models import Task, TaskList, Visibility
+
+from .forms import CommentForm, PostForm
+from .models import Comment, Post, PostLike, PostLink
+
+
+# ---------------- HELPERS ----------------
+def _resolve_owned_entity(user, entity_type, entity_id):
+    if entity_type == PostLink.EntityType.TASKLIST:
+        return TaskList.objects.filter(pk=entity_id, user=user).prefetch_related("tasks").first()
+    if entity_type == PostLink.EntityType.TASK:
+        return Task.objects.filter(pk=entity_id, tasklist__user=user).select_related("tasklist").first()
+    return None
+
+def _build_snapshot(entity_type, entity):
+    if entity_type == PostLink.EntityType.TASKLIST:
+        return {
+            "type": "TASKLIST",
+            "mode": "SNAPSHOT",
+            "title": entity.title,
+            "desc": entity.desc,
+            "tasks": [
+                {
+                    "id": t.pk,
+                    "title": t.title,
+                    "is_completed": t.is_completed,
+                    "task_status": t.task_status,
+                }
+                for t in entity.tasks.all()
+            ],
+        }
+    if entity_type == PostLink.EntityType.TASK:
+        return {
+            "type": "TASK",
+            "mode": "SNAPSHOT",
+            "id": entity.pk,
+            "title": entity.title,
+            "desc": entity.desc,
+            "is_completed": entity.is_completed,
+            "task_status": entity.task_status,
+            "tasklist_title": entity.tasklist.title,
+        }
+    return {}
+
+# ---------------- DASHBOARD VIEWS ----------------
 class DashboardRedirectView(LoginRequiredMixin, View):
     def get(self, request, *args, **kwargs):
         return redirect(
@@ -33,7 +78,7 @@ class AdminDashboardView(LoginRequiredMixin, UserPassesTestMixin, TemplateView):
         context["users"] = User.objects.all()
         return context
 
-
+# ---------------- POST & COMMENT VIEWS ----------------
 @login_required
 @require_POST
 def post_create(request):
@@ -48,11 +93,12 @@ def post_create(request):
             entity_type, raw_id = attachment_val.split(":", 1)
             entity = _resolve_owned_entity(request.user, entity_type, int(raw_id))
             if entity:
+                mode = form.cleaned_data.get("attachment_mode") or PostLink.ModeChoices.LIVE
                 PostLink.objects.create(
                     post=post,
                     entity_type=entity_type,
                     entity_id=entity.pk,
-                    mode=PostLink.ModeChoices.LIVE,
+                    mode=mode,
                     snapshot_data=_build_snapshot(entity_type, entity),
                 )
 
@@ -61,7 +107,6 @@ def post_create(request):
         messages.error(request, "Could not publish post. Please check your input.")
     return redirect(request.POST.get("next") or "user_dashboard")
 
-
 @login_required
 @require_POST
 def post_delete(request, pk):
@@ -69,7 +114,6 @@ def post_delete(request, pk):
     post.delete()
     messages.success(request, "Post deleted.")
     return redirect(request.POST.get("next") or "user_dashboard")
-
 
 @login_required
 @require_POST
@@ -83,7 +127,6 @@ def toggle_post_like(request, pk):
     if not created:
         like.delete()
     return redirect(request.POST.get("next") or "user_dashboard")
-
 
 @login_required
 @require_POST
@@ -104,7 +147,6 @@ def add_comment(request, pk):
         messages.error(request, "Comment cannot be blank.")
     return redirect(request.POST.get("next") or "user_dashboard")
 
-
 @login_required
 @require_POST
 def delete_comment(request, pk):
@@ -117,16 +159,15 @@ def delete_comment(request, pk):
     messages.success(request, "Comment deleted.")
     return redirect(request.POST.get("next") or "user_dashboard")
 
-
 @login_required
 @require_POST
 def toggle_post_task(request, post_pk, task_pk):
     post = get_object_or_404(Post, pk=post_pk, user=request.user)
     attachment = getattr(post, "attachment", None)
-    if not attachment:
+    if not attachment or attachment.mode != PostLink.ModeChoices.LIVE:
+        messages.info(request, "Snapshot attachments cannot be edited.")
         return redirect(request.POST.get("next") or "user_dashboard")
 
-    # Verify the task belongs to this post's attached Task or TaskList
     task = None
     if attachment.entity_type == PostLink.EntityType.TASK and attachment.entity_id == task_pk:
         task = get_object_or_404(Task, pk=task_pk, tasklist__user=request.user)

@@ -1,12 +1,18 @@
 from django import forms
-from taskmanagement.models import Goal, Milestone, Task, TaskList
-from .models import Comment, Post
+from taskmanagement.models import Task, TaskList
+from .models import Comment, Post, PostLink
 
 
 class PostForm(forms.ModelForm):
     attachment = forms.ChoiceField(
         required=False,
-        label="Attach a Goal, Milestone, Task List, or Task",
+        label="Attach a TaskList or Task",
+    )
+    attachment_mode = forms.ChoiceField(
+        required=False,
+        choices=PostLink.ModeChoices.choices,
+        initial=PostLink.ModeChoices.LIVE,
+        label="Attachment Mode",
     )
 
     class Meta:
@@ -26,18 +32,6 @@ class PostForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         choices = [("", "No attachment")]
         if user is not None:
-            goals = Goal.objects.filter(user=user).order_by("-created_at")
-            if goals.exists():
-                choices.append(
-                    ("Goals", [(f"GOAL:{g.pk}", g.title) for g in goals])
-                )
-
-            milestones = Milestone.objects.filter(user=user).order_by("-created_at")
-            if milestones.exists():
-                choices.append(
-                    ("Milestones", [(f"MILESTONE:{m.pk}", m.title) for m in milestones])
-                )
-
             tasklists = TaskList.objects.filter(user=user).order_by("-created_at")
             if tasklists.exists():
                 choices.append(

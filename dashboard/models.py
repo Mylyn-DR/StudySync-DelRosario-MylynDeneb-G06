@@ -1,6 +1,6 @@
 from django.conf import settings
 from django.db import models
-from taskmanagement.models import Goal, Milestone, Task, TaskList, Visibility
+from taskmanagement.models import Task, TaskList, Visibility
 
 
 class Post(models.Model):
@@ -28,8 +28,6 @@ class Post(models.Model):
 
 class PostLink(models.Model):
     class EntityType(models.TextChoices):
-        GOAL = "GOAL", "Goal"
-        MILESTONE = "MILESTONE", "Milestone"
         TASKLIST = "TASKLIST", "Task List"
         TASK = "TASK", "Task"
 
@@ -52,8 +50,6 @@ class PostLink(models.Model):
     snapshot_data = models.JSONField(default=dict, blank=True)
 
     MODEL_MAP = {
-        EntityType.GOAL: Goal,
-        EntityType.MILESTONE: Milestone,
         EntityType.TASKLIST: TaskList,
         EntityType.TASK: Task,
     }
@@ -63,13 +59,44 @@ class PostLink(models.Model):
         if not model_cls:
             return None
         qs = model_cls.objects.filter(pk=self.entity_id)
-        if self.entity_type == self.EntityType.GOAL:
-            qs = qs.prefetch_related("milestones")
-        elif self.entity_type == self.EntityType.MILESTONE:
-            qs = qs.prefetch_related("tasklists")
-        elif self.entity_type == self.EntityType.TASKLIST:
+        if self.entity_type == self.EntityType.TASKLIST:
             qs = qs.prefetch_related("tasks")
         return qs.first()
+
+    def get_display_data(self):
+        """Returns live data if mode is LIVE (and entity still exists), otherwise snapshot_data."""
+        if self.mode == self.ModeChoices.LIVE:
+            entity = self.get_live_entity()
+            if entity is None:
+                return None  # Live entity was deleted
+            if self.entity_type == self.EntityType.TASKLIST:
+                return {
+                    "type": "TASKLIST",
+                    "mode": "LIVE",
+                    "title": entity.title,
+                    "desc": entity.desc,
+                    "tasks": [
+                        {
+                            "id": t.pk,
+                            "title": t.title,
+                            "is_completed": t.is_completed,
+                            "task_status": t.task_status,
+                        }
+                        for t in entity.tasks.all()
+                    ],
+                }
+            return {
+                "type": "TASK",
+                "mode": "LIVE",
+                "id": entity.pk,
+                "title": entity.title,
+                "desc": entity.desc,
+                "is_completed": entity.is_completed,
+                "task_status": entity.task_status,
+                "tasklist_title": entity.tasklist.title,
+            }
+        # SNAPSHOT mode: always return frozen data
+        return self.snapshot_data
 
     def __str__(self):
         return f"{self.get_entity_type_display()} #{self.entity_id} on Post #{self.post_id}"
