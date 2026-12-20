@@ -90,12 +90,32 @@ def post_create(request):
             post.user = request.user
             post.save()
 
-            attachment_val = form.cleaned_data.get("attachment")
-            if attachment_val and ":" in attachment_val:
-                entity_type, raw_id = attachment_val.split(":", 1)
-                entity = _resolve_owned_entity(request.user, entity_type, int(raw_id))
+            attachment_vals = request.POST.getlist("attachment")
+            attachment_modes = request.POST.getlist("attachment_mode")
+
+            seen = set()
+            for idx, val in enumerate(attachment_vals):
+                if not val or ":" not in val:
+                    continue
+                entity_type, raw_id = val.split(":", 1)
+                if not raw_id.isdigit():
+                    continue
+                entity_id = int(raw_id)
+
+                # Prevent attaching the exact same item twice on the same post
+                key = (entity_type, entity_id)
+                if key in seen:
+                    continue
+                seen.add(key)
+
+                entity = _resolve_owned_entity(request.user, entity_type, entity_id)
                 if entity:
-                    mode = form.cleaned_data.get("attachment_mode") or PostLink.ModeChoices.LIVE
+                    mode = (
+                        attachment_modes[idx]
+                        if idx < len(attachment_modes)
+                        and attachment_modes[idx] in PostLink.ModeChoices.values
+                        else PostLink.ModeChoices.LIVE
+                    )
                     PostLink.objects.create(
                         post=post,
                         entity_type=entity_type,
@@ -168,21 +188,25 @@ def delete_comment(request, pk):
 @require_POST
 def toggle_post_task(request, post_pk, task_pk):
     post = get_object_or_404(Post, pk=post_pk, user=request.user)
-    attachment = getattr(post, "attachment", None)
-    if not attachment or attachment.mode != PostLink.ModeChoices.LIVE:
-        messages.info(request, "Snapshot attachments cannot be edited.")
-        return redirect(request.POST.get("next") or "user_dashboard")
+    live_links = post.attachments.filter(mode=PostLink.ModeChoices.LIVE)
 
     task = None
-    if attachment.entity_type == PostLink.EntityType.TASK and attachment.entity_id == task_pk:
+    # Check direct Task attachments first
+    if live_links.filter(entity_type=PostLink.EntityType.TASK, entity_id=task_pk).exists():
         task = get_object_or_404(Task, pk=task_pk, tasklist__user=request.user)
-    elif attachment.entity_type == PostLink.EntityType.TASKLIST:
-        task = get_object_or_404(
-            Task,
-            pk=task_pk,
-            tasklist_id=attachment.entity_id,
-            tasklist__user=request.user,
+    else:
+        # Check TaskList attachments
+        tasklist_ids = list(
+            live_links.filter(entity_type=PostLink.EntityType.TASKLIST)
+            .values_list("entity_id", flat=True)
         )
+        if tasklist_ids:
+            task = get_object_or_404(
+                Task,
+                pk=task_pk,
+                tasklist_id__in=tasklist_ids,
+                tasklist__user=request.user,
+            )
 
     if task:
         task.is_completed = not task.is_completed
@@ -194,5 +218,7 @@ def toggle_post_task(request, post_pk, task_pk):
             request,
             f"Updated '{task.title}' to {'Done' if task.is_completed else 'To Do'}.",
         )
+    else:
+        messages.info(request, "Snapshot attachments cannot be edited.")
 
     return redirect(request.POST.get("next") or "user_dashboard")

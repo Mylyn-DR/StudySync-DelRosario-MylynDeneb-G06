@@ -35,11 +35,12 @@ class PostLink(models.Model):
         LIVE = "LIVE", "Live"
         SNAPSHOT = "SNAPSHOT", "Snapshot"
 
-    post = models.OneToOneField(
+    post = models.ForeignKey(
         Post,
         on_delete=models.CASCADE,
-        related_name="attachment",
+        related_name="attachments",
     )
+    
     entity_type = models.CharField(max_length=20, choices=EntityType.choices)
     entity_id = models.PositiveIntegerField()
     mode = models.CharField(
