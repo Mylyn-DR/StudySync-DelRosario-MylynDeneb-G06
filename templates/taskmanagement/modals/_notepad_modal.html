@@ -27,8 +27,16 @@
     </div>
 
     <div class="notepad-modal-footer">
-      <button type="button" id="modal-cancel-btn" class="modal-btn cancel">Cancel</button>
-      <button type="button" id="modal-save-btn" class="modal-btn save">Save Changes</button>
+        <button
+            type="button"
+            id="modal-delete-list-btn"
+            class="modal-btn cancel"
+            style="margin-right: auto; background: #f8b4b4; display: none;"
+        >
+            Delete List
+        </button>
+        <button type="button" id="modal-cancel-btn" class="modal-btn cancel">Cancel</button>
+        <button type="button" id="modal-save-btn" class="modal-btn save">Save Changes</button>
     </div>
   </div>
 </div>
@@ -46,6 +54,8 @@
     const visibilitySelect = document.getElementById("modal-visibility-select");
     const listMeta = document.getElementById("modal-list-meta");
     const headerLabel = document.getElementById("modal-header-label");
+    const deleteListBtn = document.getElementById("modal-delete-list-btn");
+    let activeDeleteUrl = null;
 
     let activeSaveUrl = null;
     let draftTasks = [];
@@ -149,6 +159,9 @@
         const isLocked = noteEl.dataset.locked === "true";
         const data = JSON.parse(dataEl.textContent);
         activeSaveUrl = noteEl.dataset.saveUrl;
+        activeDeleteUrl = isLocked ? null : noteEl.dataset.deleteUrl || null;
+        
+        if (deleteListBtn) { deleteListBtn.style.display = activeDeleteUrl ? "inline-block" : "none"; }
 
         titleInput.value = data.title;
         titleInput.disabled = isLocked;
@@ -173,6 +186,9 @@
         backdrop.classList.remove("is-open");
         backdrop.setAttribute("aria-hidden", "true");
         activeSaveUrl = null;
+        activeDeleteUrl = null;
+        if (deleteListBtn) deleteListBtn.style.display = "none";
+
         draftTasks = [];
         deletedIds = [];
     }
@@ -212,6 +228,33 @@
       if (e.target === backdrop) closeModal();
     });
 
+    if (deleteListBtn) {
+      deleteListBtn.addEventListener("click", async () => {
+        if (!activeDeleteUrl) return;
+        const confirmed = confirm(
+          `Delete "${titleInput.value}" and all tasks inside it?`
+        );
+        if (!confirmed) return;
+
+        deleteListBtn.disabled = true;
+        deleteListBtn.textContent = "Deleting...";
+        try {
+          const res = await fetch(activeDeleteUrl, {
+            method: "POST",
+            headers: {
+              "X-CSRFToken": getCsrfToken(),
+            },
+          });
+          if (!res.ok) throw new Error("Delete failed");
+          window.location.reload();
+        } catch (err) {
+          alert("Could not delete task list. Please try again.");
+          deleteListBtn.disabled = false;
+          deleteListBtn.textContent = "Delete List";
+        }
+      });
+    }
+
     saveBtn.addEventListener("click", async () => {
         if (!activeSaveUrl) return;
         const title = titleInput.value.trim();
@@ -250,15 +293,19 @@
         titleInput.disabled = false;
         if (listMeta) listMeta.style.display = "block";
         if (headerLabel) headerLabel.textContent = "Task List Notepad";
+        
         descInput.disabled = false;
         visibilitySelect.disabled = false;
         activeSaveUrl = createUrl;
+        activeDeleteUrl = null;
+        if (deleteListBtn) deleteListBtn.style.display = "none";
+        
         titleInput.value = "";
-        draftTasks = [];
-        deletedIds = [];
+        draftTasks = []; deletedIds = [];
         newTaskInput.value = "";
         descInput.value = "";
         visibilitySelect.value = "PRIVATE";
+        
         renderTasks();
         backdrop.classList.add("is-open");
         backdrop.setAttribute("aria-hidden", "false");

@@ -17,4 +17,5 @@ urlpatterns = [
     path("tasks/<int:pk>/toggle/", views.task_toggle, name="task_toggle"),
     path("tasks/<int:pk>/delete/", views.task_delete, name="task_delete"),
     path("tasks/modal-create/", views.task_modal_create, name="task_modal_create"),
+    path("lists/<int:pk>/modal-delete/", views.tasklist_modal_delete, name="tasklist_modal_delete"),
 ]

@@ -74,6 +74,7 @@
             class="sticky-note"
             data-open-modal="{{ tasklist.pk }}"
             data-save-url="{% url 'taskmanagement:tasklist_modal_save' tasklist.pk %}"
+            data-delete-url="{% url 'taskmanagement:tasklist_modal_delete' tasklist.pk %}"
             style="cursor: pointer;"
             >
           <div class="note-header">

@@ -212,6 +212,16 @@ def task_modal_create(request):
     return JsonResponse({"ok": True, "id": task.pk})
 
 @login_required
+def tasklist_modal_delete(request, pk):
+    if request.method != "POST":
+        return JsonResponse({"ok": False, "error": "POST required"}, status=405)
+    tasklist = get_object_or_404(TaskList, pk=pk, user=request.user)
+    if tasklist.title == "Unfiled & Unsorted":
+        return JsonResponse({"ok": False, "error": "Cannot delete default list"}, status=400)
+    tasklist.delete()
+    return JsonResponse({"ok": True})
+
+@login_required
 def task_create(request, tasklist_pk):
     tasklist = get_object_or_404(TaskList, pk=tasklist_pk, user=request.user)
     if request.method == "POST":
