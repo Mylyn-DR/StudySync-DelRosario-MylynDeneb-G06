@@ -1,0 +1,69 @@
+<div id="confirm-delete-post-backdrop" class="post-modal-backdrop" aria-hidden="true">
+  <div class="post-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-delete-post-title">
+    <div class="post-modal-header">
+      <span class="post-modal-label">Confirm Delete</span>
+      <h3 id="confirm-delete-post-title" class="post-modal-title">Delete this post?</h3>
+    </div>
+
+    <div class="post-modal-body">
+      <p style="margin: 0;">
+        This will permanently remove the post, its likes, and all comments. Any live-linked tasks in your corkboard will <strong>not</strong> be deleted.
+      </p>
+    </div>
+
+    <form id="confirm-delete-post-form" method="post" action="">
+      {% csrf_token %}
+      <input type="hidden" name="next" id="confirm-delete-post-next" value="">
+      <div class="post-modal-footer">
+        <button type="button" id="confirm-delete-post-cancel" class="post-action-btn">Cancel</button>
+        <button type="submit" class="post-action-btn" style="background: #d9534f; color: #fffdf7;">
+          Yes, Delete
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  (() => {
+    const backdrop = document.getElementById("confirm-delete-post-backdrop");
+    const form = document.getElementById("confirm-delete-post-form");
+    const nextInput = document.getElementById("confirm-delete-post-next");
+    const titleEl = document.getElementById("confirm-delete-post-title");
+    const cancelBtn = document.getElementById("confirm-delete-post-cancel");
+
+    if (!backdrop) return;
+
+    function openDeletePostModal(deleteUrl, postLabel, redirectNext) {
+      form.action = deleteUrl;
+      nextInput.value = redirectNext || "";
+      titleEl.textContent = postLabel ? `Delete "${postLabel}"?` : "Delete this post?";
+      backdrop.classList.add("is-open");
+      backdrop.setAttribute("aria-hidden", "false");
+    }
+
+    function closeDeletePostModal() {
+      backdrop.classList.remove("is-open");
+      backdrop.setAttribute("aria-hidden", "true");
+      form.action = "";
+      nextInput.value = "";
+    }
+
+    document.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-open-delete-post]");
+      if (!btn) return;
+      e.preventDefault();
+      e.stopPropagation();
+      openDeletePostModal(
+        btn.dataset.deleteUrl,
+        btn.dataset.postTitle,
+        btn.dataset.deleteNext
+      );
+    });
+
+    cancelBtn.addEventListener("click", closeDeletePostModal);
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop) closeDeletePostModal();
+    });
+  })();
+</script>
