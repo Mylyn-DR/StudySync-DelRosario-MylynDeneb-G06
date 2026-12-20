@@ -41,6 +41,7 @@
   </div>
 </div>
 
+
 <script>
   (() => {
     const backdrop = document.getElementById("notepad-modal-backdrop");
@@ -229,30 +230,10 @@
     });
 
     if (deleteListBtn) {
-      deleteListBtn.addEventListener("click", async () => {
-        if (!activeDeleteUrl) return;
-        const confirmed = confirm(
-          `Delete "${titleInput.value}" and all tasks inside it?`
-        );
-        if (!confirmed) return;
-
-        deleteListBtn.disabled = true;
-        deleteListBtn.textContent = "Deleting...";
-        try {
-          const res = await fetch(activeDeleteUrl, {
-            method: "POST",
-            headers: {
-              "X-CSRFToken": getCsrfToken(),
-            },
-          });
-          if (!res.ok) throw new Error("Delete failed");
-          window.location.reload();
-        } catch (err) {
-          alert("Could not delete task list. Please try again.");
-          deleteListBtn.disabled = false;
-          deleteListBtn.textContent = "Delete List";
-        }
-      });
+        deleteListBtn.addEventListener("click", () => {
+            if (!activeDeleteUrl || !window.openConfirmDeleteModal) return;
+            window.openConfirmDeleteModal(activeDeleteUrl, titleInput.value);
+        });
     }
 
     saveBtn.addEventListener("click", async () => {
@@ -299,7 +280,7 @@
         activeSaveUrl = createUrl;
         activeDeleteUrl = null;
         if (deleteListBtn) deleteListBtn.style.display = "none";
-        
+
         titleInput.value = "";
         draftTasks = []; deletedIds = [];
         newTaskInput.value = "";
