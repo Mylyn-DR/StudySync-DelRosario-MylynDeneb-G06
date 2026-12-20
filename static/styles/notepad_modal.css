@@ -1,0 +1,201 @@
+.notepad-modal-backdrop {
+position: fixed;
+inset: 0;
+background: rgba(47, 38, 28, 0.55);
+display: none;
+align-items: center;
+justify-content: center;
+z-index: 1000;
+padding: 20px;
+}
+
+.notepad-modal-backdrop.is-open {
+display: flex;
+}
+
+.notepad-modal {
+width: 100%;
+max-width: 540px;
+max-height: 86vh;
+display: flex;
+flex-direction: column;
+background: #fffdf7;
+border: 3px solid #2f261c;
+border-top: 14px solid #8a5a36;
+border-radius: 4px;
+box-shadow: 8px 8px 0 #2f261c;
+overflow: hidden;
+}
+
+.notepad-modal-header {
+padding: 16px 20px 12px;
+border-bottom: 2px dashed #8c7b65;
+display: flex;
+flex-direction: column;
+gap: 6px;
+}
+
+.notepad-modal-label {
+font-size: 0.7rem;
+font-weight: 700;
+text-transform: uppercase;
+letter-spacing: 0.08em;
+color: #6e5f4b;
+}
+
+.notepad-title-input {
+width: 100%;
+box-sizing: border-box;
+font-family: inherit;
+font-size: 1.25rem;
+font-weight: 700;
+color: #2f261c;
+background: transparent;
+border: 2px solid transparent;
+border-radius: 3px;
+padding: 4px 6px;
+margin-left: -6px;
+}
+
+.notepad-title-input:focus {
+outline: none;
+background: #fff6b8;
+border-color: #2f261c;
+}
+
+.notepad-modal-body {
+padding: 14px 20px;
+overflow-y: auto;
+flex: 1;
+display: flex;
+flex-direction: column;
+gap: 8px;
+}
+
+.modal-task-list {
+list-style: none;
+margin: 0;
+padding: 0;
+display: flex;
+flex-direction: column;
+gap: 8px;
+}
+
+.modal-task-row {
+display: flex;
+align-items: center;
+gap: 8px;
+padding: 8px 10px;
+background: #fff9e6;
+border: 2px solid #2f261c;
+border-radius: 3px;
+}
+
+.modal-task-row.dragging {
+opacity: 0.5;
+border-style: dashed;
+}
+
+
+.modal-task-checkbox {
+width: 18px;
+height: 18px;
+cursor: pointer;
+accent-color: #8a5a36;
+}
+
+.modal-task-input {
+flex: 1;
+min-width: 0;
+font-family: inherit;
+font-size: 0.92rem;
+color: #2f261c;
+background: transparent;
+border: 1.5px solid transparent;
+border-radius: 2px;
+padding: 3px 6px;
+}
+
+.modal-task-input:focus {
+outline: none;
+background: #ffffff;
+border-color: #2f261c;
+}
+
+.modal-task-row.is-done .modal-task-input {
+text-decoration: line-through;
+opacity: 0.6;
+}
+
+.modal-icon-btn {
+background: #fffdf7;
+color: #2f261c;
+border: 1.5px solid #2f261c;
+border-radius: 2px;
+cursor: pointer;
+font-size: 0.8rem;
+font-weight: 700;
+padding: 3px 7px;
+}
+
+.modal-icon-btn:hover {
+background: #ffe0bd;
+}
+
+.modal-icon-btn.delete:hover {
+background: #f8b4b4;
+}
+
+.modal-add-row {
+display: flex;
+gap: 8px;
+margin-top: 8px;
+padding-top: 10px;
+border-top: 1.5px dashed #8c7b65;
+}
+
+.modal-add-input {
+flex: 1;
+font-family: inherit;
+font-size: 0.9rem;
+padding: 8px 10px;
+border: 2px solid #2f261c;
+border-radius: 3px;
+background: #ffffff;
+color: #2f261c;
+}
+
+.notepad-modal-footer {
+padding: 12px 20px;
+border-top: 2px solid #2f261c;
+background: #f5ebd1;
+display: flex;
+justify-content: flex-end;
+gap: 10px;
+}
+
+.modal-btn {
+font-family: inherit;
+font-size: 0.9rem;
+font-weight: 700;
+padding: 8px 16px;
+border: 2px solid #2f261c;
+border-radius: 3px;
+cursor: pointer;
+box-shadow: 2px 2px 0 #2f261c;
+}
+
+.modal-btn.cancel {
+background: #fffdf7;
+color: #2f261c;
+}
+
+.modal-btn.save {
+background: #c97f42;
+color: #fffdf7;
+}
+
+.modal-btn:active {
+transform: translate(1px, 1px);
+box-shadow: 1px 1px 0 #2f261c;
+}

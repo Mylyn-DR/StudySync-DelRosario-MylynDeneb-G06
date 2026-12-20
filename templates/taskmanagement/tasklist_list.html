@@ -1,22 +1,170 @@
 {% extends "base.html" %}
+{% load static %}
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'styles/corkboard.css' %}">
+    <link rel="stylesheet" href="{% static 'styles/notepad_modal.css' %}">
+{% endblock %}
+
 {% block content %}
-<h2>My Task Lists & Tasks</h2>
-<p><a href="{% url 'tasklist_create' %}">+ New Task List</a> | <a href="{% url 'goal_list' %}">Goals & Milestones</a> | <a href="{% url 'dashboard' %}">← Dashboard</a></p><hr>
-{% for tl in tasklists %}
-  <div style="border:1px solid #ccc; padding:10px; margin-bottom:12px;">
-    <h3>{{ tl.title }} ({{ tl.get_tasklist_type_display }} | {{ tl.get_visibility_display }})</h3>
-    {% if tl.milestone %}<p><strong>Milestone:</strong> {{ tl.milestone.title }}</p>{% endif %}
-    <p>{{ tl.desc|default:"No description." }}</p>
-    <p><a href="{% url 'tasklist_update' tl.pk %}">Edit List</a> | <a href="{% url 'tasklist_delete' tl.pk %}">Delete List</a> | <a href="{% url 'task_create' tl.pk %}">+ Add Task</a></p>
-    <ul>
-      {% for t in tl.tasks.all %}
+<div class="corkboard-wrapper">
+  <!-- LEFT COLUMN: FULL-HEIGHT CORKBOARD -->
+  <main class="corkboard">
+    <div class="notes-grid">
+      <!-- SINGLE DEFAULT NOTE: Unfiled & Unsorted Tasks -->
+      <article
+        id="note-default"
+        class="sticky-note default-note"
+        {% if default_list %}
+            data-open-modal="default"
+            data-save-url="{% url 'taskmanagement:tasklist_modal_save' default_list.pk %}"
+            data-locked="true"
+            style="cursor: pointer;"
+        {% endif %}
+        >
+        <div class="note-header">
+          <h4 class="note-title">Unfiled &amp; Unsorted</h4>
+          <span class="visibility-badge">Default</span>
+        </div>
+        <p class="note-desc">All unfiled and unsorted tasks live here.</p>
+        <ul class="note-tasks">
+          {% if default_list %}
+            {% for task in default_list.tasks.all %}
+              <li class="{% if task.is_completed %}done{% endif %}">
+                <span>{% if task.is_completed %}☑{% else %}☐{% endif %}</span>
+                <span>{{ task.title }}</span>
+              </li>
+            {% empty %}
+              <li style="opacity:0.65;">No unfiled tasks yet.</li>
+            {% endfor %}
+          {% else %}
+            <li style="opacity:0.65;">No unfiled tasks yet.</li>
+          {% endif %}
+        </ul>
+        <div class="note-footer">
+          <span>{{ default_list.tasks.count|default:"0" }} task(s)</span>
+        </div>
+      </article>
+
+    {% if default_list %}
+        <script type="application/json" id="data-tasklist-default">
+        {
+        "id": {{ default_list.pk }},
+        "title": "{{ default_list.title|escapejs }}",
+        "desc": "{{ default_list.desc|escapejs }}",
+        "visibility": "{{ default_list.visibility }}",
+        "tasks": [
+            {% for task in default_list.tasks.all %}
+            {
+            "id": {{ task.pk }},
+            "title": "{{ task.title|escapejs }}",
+            "desc": "{{ task.desc|escapejs }}",
+            "task_status": "{{ task.task_status }}",
+            "is_completed": {{ task.is_completed|yesno:"true,false" }}
+            }{% if not forloop.last %},{% endif %}
+            {% endfor %}
+        ]
+        }
+        </script>
+    {% endif %}
+
+      <!-- TASKLIST STICKY NOTES -->
+      {% for tasklist in tasklists %}
+        <article
+            id="note-{{ tasklist.pk }}"
+            class="sticky-note"
+            data-open-modal="{{ tasklist.pk }}"
+            data-save-url="{% url 'taskmanagement:tasklist_modal_save' tasklist.pk %}"
+            data-delete-url="{% url 'taskmanagement:tasklist_modal_delete' tasklist.pk %}"
+            style="cursor: pointer;"
+            >
+          <div class="note-header">
+            <h4 class="note-title">
+              <a href="{% url 'taskmanagement:tasklist_detail' tasklist.pk %}">
+                {{ tasklist.title }}
+              </a>
+            </h4>
+            <span class="visibility-badge">{{ tasklist.get_visibility_display }}</span>
+          </div>
+
+          {% if tasklist.desc %}
+            <p class="note-desc">{{ tasklist.desc|truncatechars:85 }}</p>
+          {% endif %}
+
+          <ul class="note-tasks">
+            {% for task in tasklist.tasks.all|slice:":5" %}
+              <li class="{% if task.is_completed %}done{% endif %}">
+                <span>{% if task.is_completed %}☑{% else %}☐{% endif %}</span>
+                <span>{{ task.title|truncatechars:28 }}</span>
+              </li>
+            {% empty %}
+              <li style="opacity:0.65;">No tasks yet.</li>
+            {% endfor %}
+            {% if tasklist.tasks.count > 5 %}
+              <li style="opacity:0.75; font-style:italic;">+ {{ tasklist.tasks.count|add:"-5" }} more...</li>
+            {% endif %}
+          </ul>
+
+          <div class="note-footer">
+            <span>{{ tasklist.tasks.count }} task(s)</span>
+          </div>
+        </article>
+
+        <script type="application/json" id="data-tasklist-{{ tasklist.pk }}">
+        {
+            "id": {{ tasklist.pk }},
+            "title": "{{ tasklist.title|escapejs }}",
+            "desc": "{{ tasklist.desc|escapejs }}",
+            "visibility": "{{ tasklist.visibility }}",
+            "tasks": [
+                {% for task in tasklist.tasks.all %}
+                {
+                    "id": {{ task.pk }},
+                    "title": "{{ task.title|escapejs }}",
+                    "desc": "{{ task.desc|escapejs }}",
+                    "task_status": "{{ task.task_status }}",
+                    "is_completed": {{ task.is_completed|yesno:"true,false" }}
+                }{% if not forloop.last %},{% endif %}
+                {% endfor %}
+            ]
+        }
+        </script>
+      {% endfor %}
+    </div>
+  </main>
+
+  <!-- RIGHT COLUMN: ORANGE-BROWN SIDEBAR -->
+  <aside class="corkboard-sidebar">
+    <a href="#" class="sidebar-add-btn" id="add-tasklist-btn" data-create-url="{% url 'taskmanagement:tasklist_modal_create' %}">
+        + Add a Task List
+    </a>
+    <a href="#" class="sidebar-add-btn" id="add-task-btn" data-create-url="{% url 'taskmanagement:task_modal_create' %}" style="margin-top: -10px; background: #fffdf7;">
+        + Add Task
+    </a>
+
+    <h3 class="sidebar-title">Your Task Lists</h3>
+    <ul class="sidebar-list">
+      <li>
+        <a href="#note-default" {% if default_list %}data-open-modal="default"{% endif %}>
+            <span>Unfiled &amp; Unsorted</span>
+            <span class="sidebar-count">{{ default_list.tasks.count|default:"0" }}</span>
+        </a>
+      </li>
+      {% for tasklist in tasklists %}
         <li>
-          <form method="post" action="{% url 'task_toggle' t.pk %}" style="display:inline;">{% csrf_token %}<button type="submit">{% if t.is_completed %}☑{% else %}☐{% endif %}</button></form>
-          {% if t.is_completed %}<s>{{ t.title }}</s>{% else %}<strong>{{ t.task_title }}</strong>{% endif %}
-          [{{ t.get_task_status_display }}] — <a href="{% url 'task_update' t.pk %}">Edit</a> | <a href="{% url 'task_delete' t.pk %}">Delete</a>
+          <a href="#note-{{ tasklist.pk }}" data-open-modal="{{ tasklist.pk }}">
+            <span>{{ tasklist.title|truncatechars:18 }}</span>
+            <span class="sidebar-count">{{ tasklist.tasks.count }}</span>
+          </a>
         </li>
-      {% empty %}<li><em>No tasks in this list yet.</em></li>{% endfor %}
+      {% empty %}
+        <li class="sidebar-empty">No task lists yet.</li>
+      {% endfor %}
     </ul>
-  </div>
-{% empty %}<p>No task lists yet. Click <strong>+ New Task List</strong> to start!</p>{% endfor %}
+  </aside>
+</div>
+
+{% include "taskmanagement/modals/_notepad_modal.html" %}
+{% include "taskmanagement/modals/_add_task_modal.html" %}
+{% include "taskmanagement/modals/_confirm_delete_modal.html" %}
+
 {% endblock %}

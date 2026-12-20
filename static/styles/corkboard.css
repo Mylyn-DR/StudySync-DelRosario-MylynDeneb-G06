@@ -1,0 +1,263 @@
+.corkboard-wrapper {
+    display: grid;
+    grid-template-columns: 1fr 270px;
+    gap: 20px;
+    align-items: stretch; /* keeps sidebar and corkboard the exact same height */
+    width: 100%;
+    box-sizing: border-box;
+    padding: 20px 80px 80px 80px;
+}
+
+/* Full-width Flat Outlined Corkboard with Brown Frame */
+.corkboard {
+    min-width: 0;
+    min-height: 72vh;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 28px;
+    border: 16px solid #8a5a36; /* brown frame */
+    outline: 3px solid #000000; /* outer black outline (around the frame) */
+    background-color: #e6d5b8;
+    box-shadow:
+        inset 0 0 0 3px #000000, /* inner black outline (around the cork base) */
+        6px 6px 0 #000000;       /* flat offset shadow */
+    background-image: radial-gradient(#b8a07a 1px, transparent 1px);
+    background-size: 16px 16px;
+}
+
+.notes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
+    gap: 22px;
+    align-items: start;
+}
+
+/* Right-hand Orange-Brown Sidebar */
+.corkboard-sidebar {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    background-color: #c97f42; /* warm orange-brown */
+    border: 3px solid #000000;
+    box-shadow: 6px 6px 0 #2f261c;
+    padding: 18px;
+    color: #2f261c;
+}
+
+.sidebar-add-btn {
+    display: block;
+    text-align: center;
+    padding: 12px 14px;
+    background: #fff6b8;
+    color: #2f261c;
+    font-weight: 700;
+    font-size: 0.92rem;
+    text-decoration: none;
+    border: 2px solid #2f261c;
+    border-radius: 3px;
+    box-shadow: 3px 3px 0 #2f261c;
+    margin-bottom: 20px;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.sidebar-add-btn:hover {
+    background: #ffe97d;
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 #2f261c;
+}
+
+.sidebar-title {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #fffdf7;
+    border-bottom: 2px dashed rgba(47, 38, 28, 0.55);
+    padding-bottom: 8px;
+    margin: 0 0 12px 0;
+}
+
+.sidebar-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+    overflow-y: auto;
+}
+
+.sidebar-list a {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    background: #fffdf7;
+    color: #2f261c;
+    text-decoration: none;
+    font-size: 0.88rem;
+    font-weight: 600;
+    border: 2px solid #2f261c;
+    border-radius: 2px;
+    transition: background 0.12s ease, transform 0.12s ease;
+}
+
+.sidebar-list a:hover {
+    background: #ffe0bd;
+    transform: translateX(-2px);
+}
+
+.sidebar-count {
+    font-size: 0.72rem;
+    font-weight: 700;
+    background: #e6d5b8;
+    color: #2f261c;
+    border: 1.5px solid #2f261c;
+    padding: 0 6px;
+    border-radius: 999px;
+}
+
+.sidebar-empty {
+    font-size: 0.85rem;
+    color: #fffdf7;
+    padding: 6px 2px;
+    opacity: 0.9;
+}
+
+/* Flat Outlined Sticky Notes */
+.sticky-note {
+    background: #fff6b8;
+    border: 2px solid #2f261c;
+    border-radius: 3px;
+    padding: 22px 16px 14px;
+    box-shadow: 4px 4px 0 #2f261c; /* flat hard shadow */
+    position: relative;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+    scroll-margin-top: 24px;
+    color: #2f261c;
+}
+
+.sticky-note:nth-child(3n+2) {
+    background: #ffe0bd;
+}
+
+.sticky-note:nth-child(3n+3) {
+    background: #d8f5d0;
+}
+
+.sticky-note.default-note {
+    background: #e8f1fa;
+    border-top: 6px solid #4a78a8;
+}
+
+.sticky-note:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 #2f261c;
+    z-index: 2;
+}
+
+/* Flat Pushpin Dot */
+.sticky-note::before {
+    content: "";
+    width: 11px;
+    height: 11px;
+    background: #d9534f;
+    border: 1.5px solid #2f261c;
+    border-radius: 50%;
+    position: absolute;
+    top: 7px;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.note-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.note-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.note-title a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.note-title a:hover {
+    text-decoration: underline;
+}
+
+.visibility-badge {
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 2px 6px;
+    border-radius: 2px;
+    background: #fffdf7;
+    border: 1.5px solid #2f261c;
+    color: #2f261c;
+    white-space: nowrap;
+}
+
+.note-desc {
+    font-size: 0.84rem;
+    color: #4a3f31;
+    margin: 0 0 10px 0;
+}
+
+.note-tasks {
+    list-style: none;
+    padding: 8px 0 0 0;
+    margin: 0 0 12px 0;
+    border-top: 1.5px dashed #8c7b65;
+    font-size: 0.85rem;
+}
+
+.note-tasks li {
+    padding: 3px 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.note-tasks li.done {
+    text-decoration: line-through;
+    opacity: 0.6;
+}
+
+.note-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.78rem;
+    border-top: 1.5px solid #2f261c;
+    padding-top: 8px;
+}
+
+.note-footer a {
+    color: #2f261c;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.note-footer a:hover {
+    text-decoration: underline;
+}
+
+@media (max-width: 900px) {
+    .corkboard-wrapper {
+        grid-template-columns: 1fr;
+        padding: 16px 20px 60px 20px;
+    }
+    .corkboard-sidebar {
+        order: -1; /* puts add button & list above board on small screens */
+    }
+}

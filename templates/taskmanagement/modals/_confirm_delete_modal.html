@@ -1,0 +1,80 @@
+<div id="confirm-delete-backdrop" class="notepad-modal-backdrop" aria-hidden="true" style="z-index: 1100;">
+  <div class="notepad-modal" role="dialog" aria-modal="true" style="max-width: 380px;">
+    <div class="notepad-modal-header">
+      <span class="notepad-modal-label">Confirm Delete</span>
+      <h3 id="confirm-delete-title" style="margin: 4px 0 0; font-size: 1.15rem; color: #2f261c;">
+        Delete this task list?
+      </h3>
+    </div>
+    <div class="notepad-modal-body">
+      <p style="margin: 0; font-size: 0.92rem; color: #4a3f31;">
+        This will permanently remove the note and all tasks inside it.
+      </p>
+    </div>
+    <div class="notepad-modal-footer">
+      <button type="button" id="confirm-delete-cancel-btn" class="modal-btn cancel">Cancel</button>
+      <button type="button" id="confirm-delete-yes-btn" class="modal-btn save" style="background: #d9534f;">
+        Yes, Delete
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  (() => {
+    const backdrop = document.getElementById("confirm-delete-backdrop");
+    const titleEl = document.getElementById("confirm-delete-title");
+    const cancelBtn = document.getElementById("confirm-delete-cancel-btn");
+    const yesBtn = document.getElementById("confirm-delete-yes-btn");
+
+    if (!backdrop) return;
+
+    let pendingDeleteUrl = null;
+
+    function getCsrfToken() {
+      const match = document.cookie.match(/csrftoken=([^;]+)/);
+      return match ? match[1] : "";
+    }
+
+    function closeConfirmDelete() {
+      backdrop.classList.remove("is-open");
+      backdrop.setAttribute("aria-hidden", "true");
+      pendingDeleteUrl = null;
+      yesBtn.disabled = false;
+      yesBtn.textContent = "Yes, Delete";
+    }
+
+    // Expose a tiny helper so _notepad_modal.html can open this modal
+    window.openConfirmDeleteModal = (deleteUrl, itemTitle) => {
+      pendingDeleteUrl = deleteUrl;
+      titleEl.textContent = `Delete "${itemTitle}"?`;
+      backdrop.classList.add("is-open");
+      backdrop.setAttribute("aria-hidden", "false");
+    };
+
+    cancelBtn.addEventListener("click", closeConfirmDelete);
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop) closeConfirmDelete();
+    });
+
+    yesBtn.addEventListener("click", async () => {
+      if (!pendingDeleteUrl) return;
+      yesBtn.disabled = true;
+      yesBtn.textContent = "Deleting...";
+      try {
+        const res = await fetch(pendingDeleteUrl, {
+          method: "POST",
+          headers: {
+            "X-CSRFToken": getCsrfToken(),
+          },
+        });
+        if (!res.ok) throw new Error("Delete failed");
+        window.location.reload();
+      } catch (err) {
+        alert("Could not delete task list. Please try again.");
+        yesBtn.disabled = false;
+        yesBtn.textContent = "Yes, Delete";
+      }
+    });
+  })();
+</script>
