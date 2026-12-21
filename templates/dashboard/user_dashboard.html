@@ -13,7 +13,7 @@
     <div class="sheet-header">
       <div>
         <span class="bookmark-tab">Student Desk // {{ user.get_role_display }}</span>
-        <h2>Welcome back, {{ user.first_name|default:user.username }}!</h2>
+        <h2>Welcome back, {{ user.username }}!</h2>
       </div>
       <div style="display:flex; flex-direction:column; align-items:flex-end; gap:8px;">
         <span class="status-pill">Status: {{ user.profile.status|default:"Ready to study" }}</span>
@@ -29,7 +29,7 @@
         data-post-url="{% url 'post_detail' post.pk %}"
       >
         <div class="post-header" style="justify-content: space-between;">
-          <div style="display: flex; align-items: center; gap: 12px;">
+          <a href="{% url 'public_profile' post.user.username %}" style="display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit;">
             <div class="post-avatar">{{ post.user.username|first|upper }}</div>
             <div class="post-author-meta">
               <span class="post-author-name">{{ post.user.first_name|default:post.user.username }}</span>
@@ -40,7 +40,7 @@
                 {% endif %}
               </span>
             </div>
-          </div>
+          </a>
 
           {% if post.user == user %}
             <button

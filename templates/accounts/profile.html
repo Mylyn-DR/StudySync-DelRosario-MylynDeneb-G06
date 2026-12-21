@@ -1,51 +1,196 @@
 {% extends "base.html" %}
 
+{% load static %}
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'styles/profile.css' %}">
+{% endblock %}
+
 {% block content %}
 <div class="notebook-spread">
-  <!-- Left Page: Student ID & Current Profile Details -->
+  <!-- Left Page: Student ID & Current Profile Details (always static) -->
   <div class="page-left">
     <div>
       <div class="brand-stamp">StudySync // Student ID</div>
 
       <div class="id-photo-frame">
-        {% if user.profile.pf_picture %}
-          <img src="{{ user.profile.pf_picture.url }}" alt="{{ user.username }}">
+        {% if profile.pf_picture %}
+          <img src="{{ profile.pf_picture.url }}" alt="{{ target_user.username }}">
         {% else %}
           <div class="id-photo-placeholder">NO PHOTO</div>
         {% endif %}
-        <div style="font-size:0.7rem; margin-top:6px; color:var(--ink-muted);">@{{ user.username }}</div>
+        <div style="font-size:0.7rem; margin-top:6px; color:var(--ink-muted);">@{{ target_user.username }}</div>
       </div>
 
-      <h1 style="font-size:1.55rem; margin-bottom:6px;">
-        {{ user.get_full_name|default:user.username }}
-      </h1>
-      <span class="status-pill">{{ user.get_role_display }}</span>
-      <span class="status-pill" style="margin-left:4px;">{{ user.profile.status|default:"Active" }}</span>
+      <h2 class="profile-name">{{ target_user.username }}</h2>
+      <span class="status-pill">{{ target_user.get_role_display }}</span>
+      <span class="status-pill" style="margin-left:4px;">{{ profile.status|default:"Active" }}</span>
 
-      <ul class="feature-notes" style="margin-top:18px;">
-        <li><strong>Email:</strong> {{ user.email }}</li>
-        <li><strong>Status:</strong> {{ user.profile.status|default:"Not set" }}</li>
-        <li><strong>Bio:</strong> {{ user.profile.bio|default:"No study bio written yet." }}</li>
-      </ul>
+      <!-- Follower / Following counts -->
+      <div style="margin-top:12px; font-size:0.86rem;">
+        <strong>{{ follower_count }}</strong> Follower{{ follower_count|pluralize }} ·
+        <strong>{{ following_count }}</strong> Following
+      </div>
+
+      <!-- View Mode -->
+      <div id="profile-view-box" {% if edit_mode %}style="display:none;"{% endif %}>
+        <ul class="feature-notes" style="margin-top:14px;">
+          {% if is_self %}
+            <li><strong>Email:</strong> {{ target_user.email }}</li>
+          {% endif %}
+          <li><strong>Status:</strong> {{ profile.status|default:"Not set" }}</li>
+          <li><strong>Bio:</strong> {{ profile.bio|default:"No study bio written yet." }}</li>
+        </ul>
+
+        {% if is_self %}
+          <button type="button" id="open-edit-profile-btn" class="btn-stamp" style="margin-top:12px;">
+            Edit Profile
+          </button>
+        {% else %}
+          <form method="post" action="{% url 'toggle_follow' target_user.username %}" style="margin-top:12px;">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.path }}">
+            <button type="submit" class="btn-stamp">
+              {% if is_following %}Following{% else %}+ Follow{% endif %}
+            </button>
+          </form>
+        {% endif %}
+      </div>
+
+      <!-- Inline Edit Mode (Owner only) -->
+      {% if is_self %}
+        <div id="profile-edit-box" {% if not edit_mode %}style="display:none;"{% endif %} style="margin-top:14px;">
+          <form method="post" enctype="multipart/form-data" class="notebook-form">
+            {% csrf_token %}
+            {{ u_form.as_p }}
+            {{ p_form.as_p }}
+            <div style="display:flex; gap:8px; margin-top:8px;">
+              <button type="button" id="cancel-edit-profile-btn" class="btn-stamp">Cancel</button>
+              <button type="submit" class="btn-stamp">Save Changes</button>
+            </div>
+          </form>
+        </div>
+      {% endif %}
     </div>
 
     <div class="bag-tag" style="display:flex; justify-content:space-between; align-items:center;">
-      <span>MEMBER SINCE {{ user.created_at|date:"M Y"|upper }}</span>
+      <span>MEMBER SINCE {{ target_user.created_at|date:"M Y"|upper }}</span>
       <a href="{% url 'dashboard' %}" style="color:var(--accent-red); font-weight:bold; text-decoration:none;">&larr; Dashboard</a>
     </div>
   </div>
 
-  <!-- Right Page: Ruled Update Form -->
+  <!-- Right Page: Colored Dividers (Posts / Stats / Activity Log) -->
   <div class="page-right">
-    <span class="bookmark-tab">Dossier // Update</span>
-    <h2>Edit Profile</h2>
+    <span class="bookmark-tab">Dossier // Activity</span>
 
-    <form method="post" enctype="multipart/form-data" class="notebook-form">
-      {% csrf_token %}
-      {{ u_form.as_p }}
-      {{ p_form.as_p }}
-      <button type="submit" class="btn-stamp">Save Changes</button>
-    </form>
+    <div class="profile-divider-tabs" role="tablist" aria-label="Profile sections">
+      <button type="button" class="profile-divider-tab is-active" data-tab="posts">Posts</button>
+      {% if is_self %}
+        <button type="button" class="profile-divider-tab" data-tab="stats">Stats</button>
+        <button type="button" class="profile-divider-tab" data-tab="activity">Activity Log</button>
+      {% endif %}
+    </div>
+
+    <!-- POSTS (Visible to everyone, opened first) -->
+    <div id="panel-posts" class="profile-tab-panel is-active">
+      <h2>Posts</h2>
+
+      {% for post in posts %}
+        <article
+          style="
+            background: #fffdf7;
+            border: 2px solid #2f261c;
+            border-radius: 3px;
+            box-shadow: 3px 3px 0 #2f261c;
+            padding: 14px 16px;
+            margin-bottom: 14px;
+            cursor: pointer;
+          "
+          data-url="{% url 'post_detail' post.pk %}"
+          onclick="if (!event.target.closest('a, button, form')) window.location.href = this.dataset.url;"
+        >
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <span style="font-size:0.8rem; color:#5c4f3e;">
+              {{ post.created_at|timesince }} ago
+              {% if post.visibility != "PUBLIC" %}
+                · <strong>{{ post.get_visibility_display }}</strong>
+              {% endif %}
+            </span>
+          </div>
+
+          {% if post.title %}
+            <h3 style="margin:0 0 6px 0; font-size:1.05rem;">{{ post.title }}</h3>
+          {% endif %}
+
+          <p style="margin:0 0 10px 0; font-size:0.9rem;">
+            {{ post.body|truncatechars:200|linebreaksbr }}
+          </p>
+
+          <div style="display:flex; align-items:center; gap:12px; font-size:0.82rem; color:#5c4f3e; border-top:1.5px dashed #8c7b65; padding-top:8px;">
+            <span>
+              {% if post.pk in liked_post_ids %}♥{% else %}♡{% endif %} {{ post.likes.count }}
+            </span>
+            <span>{{ post.comments.count }} comment{{ post.comments.count|pluralize }}</span>
+            <a href="{% url 'post_detail' post.pk %}" style="margin-left:auto; font-weight:700; color:#2f261c; text-decoration:none;">
+              View full post →
+            </a>
+          </div>
+        </article>
+      {% empty %}
+        <p style="font-size:0.9rem; color:var(--ink-muted);">
+          @{{ target_user.username }} hasn't shared any posts visible to you yet.
+        </p>
+      {% endfor %}
+    </div>
+
+    <!-- STATS & ACTIVITY LOG (Owner only) -->
+    {% if is_self %}
+      <div id="panel-stats" class="profile-tab-panel">
+        <h2>Stats</h2>
+        <p style="font-size:0.9rem; color:var(--ink-muted);">
+          Your tasklist stats will appear here.
+        </p>
+      </div>
+
+      <div id="panel-activity" class="profile-tab-panel">
+        <h2>Activity Log</h2>
+        <p style="font-size:0.9rem; color:var(--ink-muted);">
+          Your activity log will appear here.
+        </p>
+      </div>
+    {% endif %}
   </div>
 </div>
+
+<script>
+  (() => {
+    // 1. Switch right-side dividers without touching the left side
+    const tabs = document.querySelectorAll(".profile-divider-tab[data-tab]");
+    const panels = document.querySelectorAll(".profile-tab-panel");
+
+    tabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        const target = tab.dataset.tab;
+        tabs.forEach((t) => t.classList.toggle("is-active", t === tab));
+        panels.forEach((p) => p.classList.toggle("is-active", p.id === `panel-${target}`));
+      });
+    });
+
+    // 2. Toggle inline Edit Profile form on the left side
+    const viewBox = document.getElementById("profile-view-box");
+    const editBox = document.getElementById("profile-edit-box");
+    const openBtn = document.getElementById("open-edit-profile-btn");
+    const cancelBtn = document.getElementById("cancel-edit-profile-btn");
+
+    if (openBtn && cancelBtn && viewBox && editBox) {
+      openBtn.addEventListener("click", () => {
+        viewBox.style.display = "none";
+        editBox.style.display = "block";
+      });
+      cancelBtn.addEventListener("click", () => {
+        editBox.style.display = "none";
+        viewBox.style.display = "block";
+      });
+    }
+  })();
+</script>
 {% endblock %}
