@@ -7,9 +7,11 @@ from django.utils.decorators import method_decorator
 from django.views import View
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView
+from django.db.models import Q
 from .forms import CustomUserCreationForm, ProfileUpdateForm, UserUpdateForm
 from .models import Follow, Profile, User
-
+from dashboard.models import Post, PostLike
+from taskmanagement.models import Visibility
 
 class SignUpView(SuccessMessageMixin, CreateView):
     form_class = CustomUserCreationForm
@@ -39,6 +41,19 @@ class ProfileView(View):
         follower_count = Follow.objects.filter(following=target_user).count()
         following_count = Follow.objects.filter(follower=target_user).count()
 
+        # Filter target_user's posts based on who is viewing
+        if is_self: posts_qs = Post.objects.filter(user=target_user)
+        elif is_following: posts_qs = Post.objects.filter(user=target_user,visibility__in=[Visibility.PUBLIC, Visibility.PRIVATE],)
+        else: posts_qs = Post.objects.filter(user=target_user,visibility=Visibility.PUBLIC,)
+        
+        posts = (
+            posts_qs.select_related("user", "user__profile")
+            .prefetch_related("attachments", "comments__commenter", "likes")
+            .order_by("-created_at")
+        )
+
+        liked_post_ids = set(PostLike.objects.filter(user=request.user).values_list("post_id", flat=True))
+
         context = {
             "target_user": target_user,
             "profile": profile,
@@ -46,8 +61,11 @@ class ProfileView(View):
             "is_following": is_following,
             "follower_count": follower_count,
             "following_count": following_count,
+            "posts": posts,
+            "liked_post_ids": liked_post_ids,
             "edit_mode": edit_mode,
         }
+
         if is_self:
             context["u_form"] = u_form or UserUpdateForm(instance=request.user)
             context["p_form"] = p_form or ProfileUpdateForm(instance=profile)

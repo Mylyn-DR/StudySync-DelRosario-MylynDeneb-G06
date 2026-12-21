@@ -93,9 +93,53 @@
     <!-- POSTS (Visible to everyone, opened first) -->
     <div id="panel-posts" class="profile-tab-panel is-active">
       <h2>Posts</h2>
-      <p style="font-size:0.9rem; color:var(--ink-muted);">
-        @{{ target_user.username }}'s posts will appear here.
-      </p>
+
+      {% for post in posts %}
+        <article
+          style="
+            background: #fffdf7;
+            border: 2px solid #2f261c;
+            border-radius: 3px;
+            box-shadow: 3px 3px 0 #2f261c;
+            padding: 14px 16px;
+            margin-bottom: 14px;
+            cursor: pointer;
+          "
+          data-url="{% url 'post_detail' post.pk %}"
+          onclick="if (!event.target.closest('a, button, form')) window.location.href = this.dataset.url;"
+        >
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <span style="font-size:0.8rem; color:#5c4f3e;">
+              {{ post.created_at|timesince }} ago
+              {% if post.visibility != "PUBLIC" %}
+                · <strong>{{ post.get_visibility_display }}</strong>
+              {% endif %}
+            </span>
+          </div>
+
+          {% if post.title %}
+            <h3 style="margin:0 0 6px 0; font-size:1.05rem;">{{ post.title }}</h3>
+          {% endif %}
+
+          <p style="margin:0 0 10px 0; font-size:0.9rem;">
+            {{ post.body|truncatechars:200|linebreaksbr }}
+          </p>
+
+          <div style="display:flex; align-items:center; gap:12px; font-size:0.82rem; color:#5c4f3e; border-top:1.5px dashed #8c7b65; padding-top:8px;">
+            <span>
+              {% if post.pk in liked_post_ids %}♥{% else %}♡{% endif %} {{ post.likes.count }}
+            </span>
+            <span>{{ post.comments.count }} comment{{ post.comments.count|pluralize }}</span>
+            <a href="{% url 'post_detail' post.pk %}" style="margin-left:auto; font-weight:700; color:#2f261c; text-decoration:none;">
+              View full post →
+            </a>
+          </div>
+        </article>
+      {% empty %}
+        <p style="font-size:0.9rem; color:var(--ink-muted);">
+          @{{ target_user.username }} hasn't shared any posts visible to you yet.
+        </p>
+      {% endfor %}
     </div>
 
     <!-- STATS & ACTIVITY LOG (Owner only) -->
