@@ -146,11 +146,16 @@
               <span>{{ comment.body }}</span>
             </div>
             {% if comment.commenter == user or post.user == user %}
-              <form method="post" action="{% url 'delete_comment' comment.pk %}" style="margin: 0;">
-                {% csrf_token %}
-                <input type="hidden" name="next" value="{{ request.path }}">
-                <button type="submit" style="background: none; border: none; color: #a61e1e; font-weight: 700; cursor: pointer; font-size: 0.8rem;" title="Delete comment">✕</button>
-              </form>
+              <button
+                type="button"
+                style="background: none; border: none; color: #a61e1e; font-weight: 700; cursor: pointer; font-size: 0.8rem;"
+                title="Delete comment"
+                data-open-delete-post
+                data-delete-url="{% url 'delete_comment' comment.pk %}"
+                data-delete-heading="Delete this comment?"
+                data-delete-body="This comment will be permanently removed."
+                data-delete-next="{{ request.path }}"
+              >✕</button>
             {% endif %}
           </div>
         {% empty %}
