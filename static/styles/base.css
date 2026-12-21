@@ -29,7 +29,7 @@ body {
 }
 
 body.logged-in {
-    /* margin-top: 50px; */
+    overflow: hidden;
     justify-content: flex-start;
 }
 

@@ -1,0 +1,312 @@
+/* Lock the outer dashboard to the viewport so only the notebook scrolls */
+html, body {
+    height: 100%;
+    margin-bottom: 0;
+    padding-bottom: 0;
+    overflow: hidden;
+}
+
+.dashboard-shell {
+    display: flex;
+    align-items: stretch;
+    width: 100%;
+    max-width: 1060px;
+    height: calc(100vh - 76px); /* adjust 76px if your navbar is taller/shorter */
+    margin: 0 auto;
+    padding: 20px 16px 0 16px;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+/* Main scrollable notebook page — no bottom border so it feels endless */
+/* Remove top padding here so the sticky header sits flush against the top edge */
+.notebook-main {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    overflow-y: auto;
+    box-sizing: border-box;
+    background: #fffdf7;
+    border-top: 2px solid #000000;
+    border-left: 2px solid #000000;
+    border-right: 2px solid #000000;
+    border-bottom: none;
+    box-shadow: 6px 0 0 #000000;
+    padding: 0 32px 64px 32px; /* changed top padding from 28px to 0 */
+    color: #000000;
+}
+
+/* Right-side blank notebook dividers */
+/* FOR FUTURE IMPLEMENTATIONS! */
+/* .notebook-dividers {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 32px;
+    margin-left: -2px;
+    flex-shrink: 0;
+    z-index: 2;
+}
+
+.divider-tab {
+    width: 46px;
+    height: 76px;
+    background: #f5ebd1;
+    border: 2px solid #000000;
+    border-left: none;
+    border-radius: 0 6px 6px 0;
+    box-shadow: 3px 3px 0 #000000;
+    box-sizing: border-box;
+    cursor: pointer;
+}
+
+.divider-tab:nth-child(2) {
+    background: #ffe0bd;
+}
+
+.divider-tab:nth-child(3) {
+    background: #d8f5d0;
+}
+
+.divider-tab:nth-child(4) {
+    background: #e8f1fa;
+}
+
+.divider-tab:hover {
+    width: 54px;
+} */
+
+/* Sticky Header inside the notebook */
+.sheet-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: #fffdf7; /* solid background so posts don't show through */
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    border-bottom: 2px dashed #8c7b65;
+    padding: 24px 32px 16px 32px; /* matches .notebook-main left/right padding */
+    margin: 0 -32px 22px -32px;   /* pulls the header flush to both edges */
+}
+
+.sheet-header h2 {
+    margin: 4px 0 0 0;
+    font-size: 1.45rem;
+}
+
+/* Dummy Post Card (flat outline style) */
+.post-card {
+    background: #fffdf7;
+    border: 2px solid #2f261c;
+    border-radius: 3px;
+    box-shadow: 4px 4px 0 #2f261c;
+    padding: 18px 20px;
+    margin-bottom: 20px;
+}
+
+.post-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.post-avatar {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 2px solid #2f261c;
+    background: #ffe0bd;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 1rem;
+    flex-shrink: 0;
+}
+
+.post-author-meta {
+    display: flex;
+    flex-direction: column;
+}
+
+.post-author-name {
+    font-weight: 700;
+    font-size: 0.96rem;
+    line-height: 1.2;
+}
+
+.post-author-handle {
+    font-size: 0.8rem;
+    color: #5c4f3e;
+}
+
+.post-title {
+    margin: 0 0 6px 0;
+    font-size: 1.1rem;
+    font-weight: 700;
+}
+
+.post-body {
+    margin: 0 0 14px 0;
+    font-size: 0.94rem;
+    line-height: 1.5;
+}
+
+.post-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-top: 1.5px dashed #8c7b65;
+    border-bottom: 1.5px dashed #8c7b65;
+    padding: 10px 0;
+    margin-bottom: 14px;
+}
+
+.post-action-btn {
+    background: #faf5e8;
+    color: #2f261c;
+    border: 1.5px solid #2f261c;
+    border-radius: 3px;
+    padding: 5px 12px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 2px 2px 0 #2f261c;
+    transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.post-action-btn:hover {
+    background: #fff6b8;
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0 #2f261c;
+}
+
+.post-comments {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.comment-item {
+    background: #faf5e8;
+    border: 1.5px solid #2f261c;
+    border-radius: 3px;
+    padding: 8px 12px;
+    font-size: 0.88rem;
+}
+
+.comment-author {
+    font-weight: 700;
+    margin-right: 6px;
+}
+
+.comment-form {
+    display: flex;
+    gap: 8px;
+    margin-top: 6px;
+}
+
+.comment-input {
+    flex: 1;
+    border: 1.5px solid #2f261c;
+    border-radius: 3px;
+    padding: 7px 10px;
+    font-size: 0.88rem;
+    background: #fffdf7;
+    color: #2f261c;
+}
+
+/* Attached TaskList / Task Card inside a Post */
+  .post-attachment {
+    background: #fff6b8;
+    border: 2px solid #2f261c;
+    border-radius: 3px;
+    box-shadow: 3px 3px 0 #2f261c;
+    padding: 12px 14px;
+    margin: 0 0 14px 0;
+  }
+
+  .post-attachment.snapshot {
+    background: #e8f1fa;
+    border-style: dashed;
+  }
+
+  .attachment-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1.5px dashed #8c7b65;
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+  }
+
+  .attachment-title {
+    margin: 0;
+    font-size: 0.96rem;
+    font-weight: 700;
+  }
+
+  .attachment-badges {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .attachment-badge {
+    font-size: 0.64rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 2px 6px;
+    border: 1.5px solid #2f261c;
+    border-radius: 2px;
+    background: #fffdf7;
+  }
+
+  .attachment-badge.live {
+    background: #d8f5d0;
+  }
+
+  .attachment-badge.snapshot {
+    background: #ffe0bd;
+  }
+
+  .attachment-tasks {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 0.88rem;
+  }
+
+  .attachment-task-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .attachment-task-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .attachment-task-left.done {
+    text-decoration: line-through;
+    opacity: 0.6;
+  }
+
+  .attachment-task-status {
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 1px 6px;
+    border: 1.5px solid #2f261c;
+    border-radius: 2px;
+    background: #fffdf7;
+  }

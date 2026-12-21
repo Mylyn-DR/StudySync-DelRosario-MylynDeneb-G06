@@ -23,14 +23,8 @@
     </nav>
   {% endif %}
 
-  {% if messages %}
-    <ul class="messages success-banner">
-      {% for message in messages %}
-        <li><strong>{{ message }}</strong></li>
-      {% endfor %}
-    </ul>
-  {% endif %}
-
   {% block content %}{% endblock %}
+  
+  {% include "partials/_toast_messages.html" %}
 </body>
 </html>

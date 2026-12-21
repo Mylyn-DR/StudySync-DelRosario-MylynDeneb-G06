@@ -1,0 +1,152 @@
+/* Centered content-hugging card (overrides endless notebook layout) */
+html, body {
+    height: auto;
+    min-height: 100%;
+    overflow-y: auto;
+}
+
+.post-form-shell {
+    width: 100%;
+    max-width: 720px;
+    margin: 28px auto 48px auto;
+    padding: 0 16px;
+    box-sizing: border-box;
+}
+
+.post-form-card {
+    background: #fffdf7;
+    border: 2px solid #000000;
+    border-radius: 3px;
+    box-shadow: 6px 6px 0 #000000;
+    padding: 24px 28px;
+    color: #000000;
+}
+
+.post-form-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    border-bottom: 2px dashed #8c7b65;
+    padding-bottom: 14px;
+    margin-bottom: 20px;
+}
+
+.post-form-header h2 {
+    margin: 4px 0 0 0;
+    font-size: 1.4rem;
+}
+
+.form-group {
+    margin-bottom: 16px;
+}
+
+.form-group label {
+    display: block;
+    font-weight: 700;
+    font-size: 0.88rem;
+    margin-bottom: 5px;
+}
+
+.post-form-card input[type="text"],
+.post-form-card textarea,
+.post-form-card select {
+    width: 100%;
+    box-sizing: border-box;
+    font-family: inherit;
+    font-size: 0.92rem;
+    padding: 8px 10px;
+    border: 2px solid #2f261c;
+    border-radius: 3px;
+    background: #fffdf7;
+    color: #2f261c;
+}
+
+.post-form-card input[type="text"]:focus,
+.post-form-card textarea:focus,
+.post-form-card select:focus {
+    outline: none;
+    background: #fff6b8;
+}
+
+/* Dynamic Attachment Rows */
+.attachments-section {
+    border: 2px dashed #8c7b65;
+    border-radius: 3px;
+    background: #faf5e8;
+    padding: 14px;
+    margin-bottom: 18px;
+}
+
+.attachments-section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.attachments-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.attachment-row {
+    display: grid;
+    grid-template-columns: 1fr 140px auto;
+    gap: 8px;
+    align-items: center;
+}
+
+.post-action-btn {
+    background: #faf5e8;
+    color: #2f261c;
+    border: 1.5px solid #2f261c;
+    border-radius: 3px;
+    padding: 6px 12px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    box-shadow: 2px 2px 0 #2f261c;
+    transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.post-action-btn:hover {
+    background: #fff6b8;
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0 #2f261c;
+}
+
+.post-action-btn.primary {
+    background: #c97f42;
+    color: #fffdf7;
+}
+
+.post-action-btn.remove {
+    background: #ffe0e0;
+    padding: 7px 10px;
+}
+
+.post-form-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    border-top: 1.5px dashed #8c7b65;
+    padding-top: 14px;
+}
+
+.field-error {
+    color: #a61e1e;
+    font-size: 0.82rem;
+    margin-top: 4px;
+}
+
+@media (max-width: 600px) {
+    .attachment-row {
+        grid-template-columns: 1fr auto;
+    }
+    .attachment-row select[name="attachment_mode"] {
+        grid-column: 1 / -1;
+    }
+}

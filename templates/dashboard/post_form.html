@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'styles/post_form.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="post-form-shell">
+  <div class="post-form-card">
+    <div class="post-form-header">
+      <div>
+        <span class="bookmark-tab">Student Desk // New Entry</span>
+        <h2>Create a New Post</h2>
+      </div>
+      <a href="{% url 'user_dashboard' %}" class="post-action-btn">← Back to Feed</a>
+    </div>
+
+    <form method="post">
+      {% csrf_token %}
+
+      <div class="form-group">
+        <label for="{{ form.title.id_for_label }}">Title (optional)</label>
+        {{ form.title }}
+        {% if form.title.errors %}
+          <div class="field-error">{{ form.title.errors }}</div>
+        {% endif %}
+      </div>
+
+      <div class="form-group">
+        <label for="{{ form.body.id_for_label }}">Post Content</label>
+        {{ form.body }}
+        {% if form.body.errors %}
+          <div class="field-error">{{ form.body.errors }}</div>
+        {% endif %}
+      </div>
+
+      <div class="form-group">
+        <label for="{{ form.visibility.id_for_label }}">Visibility</label>
+        {{ form.visibility }}
+      </div>
+
+      <!-- DYNAMIC ATTACHMENTS -->
+      <div class="attachments-section">
+        <div class="attachments-section-header">
+          <strong style="font-size: 0.88rem;">Attachments (Task Lists &amp; Tasks)</strong>
+          <button type="button" id="add-attachment-btn" class="post-action-btn">
+            + Add Attachment
+          </button>
+        </div>
+
+        <div id="attachments-list" class="attachments-list">
+          <div class="attachment-row">
+            {{ form.attachment }}
+            {{ form.attachment_mode }}
+            <button type="button" class="post-action-btn remove" title="Remove row">✕</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="post-form-footer">
+        <a href="{% url 'user_dashboard' %}" class="post-action-btn">Cancel</a>
+        <button type="submit" class="post-action-btn primary">Publish Post</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Hidden template cloned when clicking "+ Add Attachment" -->
+<template id="attachment-row-template">
+  <div class="attachment-row">
+    {{ form.attachment }}
+    {{ form.attachment_mode }}
+    <button type="button" class="post-action-btn remove" title="Remove row">✕</button>
+  </div>
+</template>
+
+{{ attachment_visibility_map|json_script:"attachment-visibility-map" }}
+<script>
+  (() => {
+    const list = document.getElementById("attachments-list");
+    const addBtn = document.getElementById("add-attachment-btn");
+    const template = document.getElementById("attachment-row-template");
+    const visibilitySelect = document.getElementById("id_visibility");
+    const visMapEl = document.getElementById("attachment-visibility-map");
+    const visMap = visMapEl ? JSON.parse(visMapEl.textContent) : {};
+
+    const ALLOWED = {
+      PUBLIC: new Set(["PUBLIC"]),
+      PRIVATE: new Set(["PUBLIC", "PRIVATE"]),
+      ONLYME: new Set(["PUBLIC", "PRIVATE", "ONLYME"]),
+    };
+
+    function filterSelectOptions(selectEl) {
+      const postVis = visibilitySelect ? visibilitySelect.value : "PUBLIC";
+      const allowedSet = ALLOWED[postVis] || ALLOWED.PUBLIC;
+
+      selectEl.querySelectorAll("option").forEach((opt) => {
+        if (!opt.value) {
+          opt.hidden = false;
+          opt.disabled = false;
+          return;
+        }
+        const itemVis = visMap[opt.value] || "PRIVATE";
+        const isAllowed = allowedSet.has(itemVis);
+        opt.hidden = !isAllowed;
+        opt.disabled = !isAllowed;
+      });
+      // Reset selection if the currently selected option is no longer allowed
+      if (selectEl.value && !allowedSet.has(visMap[selectEl.value])) {
+        selectEl.value = "";
+      }
+    }
+
+    function filterAllRows() {
+      list.querySelectorAll('select[name="attachment"]').forEach(filterSelectOptions);
+    }
+
+    function wireRow(row) {
+      const removeBtn = row.querySelector(".remove");
+      removeBtn.addEventListener("click", () => {
+        if (list.children.length > 1) {
+          row.remove();
+        } else {
+          const sel = row.querySelector('select[name="attachment"]');
+          if (sel) sel.value = "";
+        }
+      });
+      const sel = row.querySelector('select[name="attachment"]');
+      if (sel) filterSelectOptions(sel);
+    }
+
+    list.querySelectorAll(".attachment-row").forEach(wireRow);
+
+    if (visibilitySelect) {
+      visibilitySelect.addEventListener("change", filterAllRows);
+    }
+
+    addBtn.addEventListener("click", () => {
+      const clone = template.content.cloneNode(true);
+      const row = clone.querySelector(".attachment-row");
+      row.querySelectorAll("select").forEach((sel) => sel.removeAttribute("id"));
+      wireRow(row);
+      list.appendChild(clone);
+    });
+  })();
+</script>
+{% endblock %}

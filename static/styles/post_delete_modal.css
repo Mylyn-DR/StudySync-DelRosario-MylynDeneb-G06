@@ -1,0 +1,59 @@
+.post-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(47, 38, 28, 0.55);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1100;
+    padding: 20px;
+}
+
+.post-modal-backdrop.is-open {
+    display: flex;
+}
+
+.post-modal {
+    width: 100%;
+    max-width: 400px;
+    background: #fffdf7;
+    border: 3px solid #2f261c;
+    border-top: 12px solid #8a5a36;
+    border-radius: 4px;
+    box-shadow: 6px 6px 0 #2f261c;
+    overflow: hidden;
+}
+
+.post-modal-header {
+    padding: 14px 18px 10px;
+    border-bottom: 2px dashed #8c7b65;
+}
+
+.post-modal-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #6e5f4b;
+}
+
+.post-modal-title {
+    margin: 4px 0 0;
+    font-size: 1.1rem;
+    color: #2f261c;
+}
+
+.post-modal-body {
+    padding: 14px 18px;
+    font-size: 0.9rem;
+    color: #4a3f31;
+}
+
+.post-modal-footer {
+    padding: 12px 18px;
+    border-top: 2px solid #2f261c;
+    background: #f5ebd1;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
