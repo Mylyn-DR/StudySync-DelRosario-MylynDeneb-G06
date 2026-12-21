@@ -1,141 +1,286 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.mixins import LoginRequiredMixin
-from django.contrib.messages.views import SuccessMessageMixin
-from django.shortcuts import get_object_or_404, redirect
-from django.urls import reverse_lazy
-from django.views.decorators.http import require_POST
-from django.views.generic import CreateView, DeleteView, ListView, UpdateView
-from .forms import GoalForm, MilestoneForm, TaskForm, TaskListForm
-from .models import Goal, Milestone, Task, TaskList
-
-class GoalListView(LoginRequiredMixin, ListView):
-    model = Goal
-    template_name = "taskmanagement/goal_list.html"
-    context_object_name = "goals"
-
-    def get_queryset(self):
-        return Goal.objects.filter(user=self.request.user).prefetch_related("milestones").order_by("-created_at")
-
-    def get_context_data(self, **kwargs):
-        ctx = super().get_context_data(**kwargs)
-        ctx["standalone_milestones"] = Milestone.objects.filter(user=self.request.user, goal__isnull=True).order_by("-created_at")
-        return ctx
-
-class GoalCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
-    model, form_class, template_name = Goal, GoalForm, "taskmanagement/goal_form.html"
-    success_url, success_message = reverse_lazy("goal_list"), "Goal created!"
-
-    def form_valid(self, form):
-        form.instance.user = self.request.user
-        return super().form_valid(form)
-
-class GoalUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
-    model, form_class, template_name = Goal, GoalForm, "taskmanagement/goal_form.html"
-    success_url, success_message = reverse_lazy("goal_list"), "Goal updated!"
-
-    def get_queryset(self):
-        return Goal.objects.filter(user=self.request.user)
-
-class GoalDeleteView(LoginRequiredMixin, DeleteView):
-    model, template_name, success_url = Goal, "taskmanagement/confirm_delete.html", reverse_lazy("goal_list")
-
-    def get_queryset(self):
-        return Goal.objects.filter(user=self.request.user)
-
-    def form_valid(self, form):
-        messages.success(self.request, "Goal deleted.")
-        return super().form_valid(form)
-
-class MilestoneCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
-    model, form_class, template_name = Milestone, MilestoneForm, "taskmanagement/milestone_form.html"
-    success_url, success_message = reverse_lazy("goal_list"), "Milestone created!"
-
-    def get_form_kwargs(self):
-        return {**super().get_form_kwargs(), "user": self.request.user}
-
-    def get_initial(self):
-        return {**super().get_initial(), "goal": self.request.GET.get("goal")}
-
-    def form_valid(self, form):
-        form.instance.user = self.request.user
-        return super().form_valid(form)
-
-class MilestoneUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
-    model, form_class, template_name = Milestone, MilestoneForm, "taskmanagement/milestone_form.html"
-    success_url, success_message = reverse_lazy("goal_list"), "Milestone updated!"
-
-    def get_queryset(self):
-        return Milestone.objects.filter(user=self.request.user)
-
-    def get_form_kwargs(self):
-        return {**super().get_form_kwargs(), "user": self.request.user}
-
-class MilestoneDeleteView(LoginRequiredMixin, DeleteView):
-    model, template_name, success_url = Milestone, "taskmanagement/confirm_delete.html", reverse_lazy("goal_list")
-
-    def get_queryset(self):
-        return Milestone.objects.filter(user=self.request.user)
-
-    def form_valid(self, form):
-        messages.success(self.request, "Milestone deleted.")
-        return super().form_valid(form)
-
-class TaskListListView(LoginRequiredMixin, ListView):
-    model, template_name, context_object_name = TaskList, "taskmanagement/tasklist_list.html", "tasklists"
-    def get_queryset(self):
-        return TaskList.objects.filter(user=self.request.user).select_related("milestone").prefetch_related("tasks").order_by("-created_at")
-
-class TaskListCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
-    model, form_class, template_name = TaskList, TaskListForm, "taskmanagement/tasklist_form.html"
-    success_url, success_message = reverse_lazy("tasklist_list"), "Task list created!"
-    def get_form_kwargs(self): return {**super().get_form_kwargs(), "user": self.request.user}
-    def get_initial(self): return {**super().get_initial(), "milestone": self.request.GET.get("milestone")}
-    def form_valid(self, form):
-        form.instance.user = self.request.user
-        return super().form_valid(form)
-
-class TaskListUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
-    model, form_class, template_name = TaskList, TaskListForm, "taskmanagement/tasklist_form.html"
-    success_url, success_message = reverse_lazy("tasklist_list"), "Task list updated!"
-    def get_queryset(self): return TaskList.objects.filter(user=self.request.user)
-    def get_form_kwargs(self): return {**super().get_form_kwargs(), "user": self.request.user}
-
-class TaskListDeleteView(LoginRequiredMixin, DeleteView):
-    model, template_name, success_url = TaskList, "taskmanagement/confirm_delete.html", reverse_lazy("tasklist_list")
-    def get_queryset(self): return TaskList.objects.filter(user=self.request.user)
-    def form_valid(self, form):
-        messages.success(self.request, "Task list deleted.")
-        return super().form_valid(form)
-
-class TaskCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
-    model, form_class, template_name = Task, TaskForm, "taskmanagement/task_form.html"
-    success_url, success_message = reverse_lazy("tasklist_list"), "Task added!"
-    def dispatch(self, request, *args, **kwargs):
-        self.tasklist = get_object_or_404(TaskList, pk=kwargs["tasklist_pk"], user=request.user)
-        return super().dispatch(request, *args, **kwargs)
-    def form_valid(self, form):
-        form.instance.tasklist = self.tasklist
-        return super().form_valid(form)
-
-class TaskUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
-    model, form_class, template_name = Task, TaskForm, "taskmanagement/task_form.html"
-    success_url, success_message = reverse_lazy("tasklist_list"), "Task updated!"
-    def get_queryset(self): return Task.objects.filter(tasklist__user=self.request.user)
-
-class TaskDeleteView(LoginRequiredMixin, DeleteView):
-    model, template_name, success_url = Task, "taskmanagement/confirm_delete.html", reverse_lazy("tasklist_list")
-    def get_queryset(self): return Task.objects.filter(tasklist__user=self.request.user)
-    def form_valid(self, form):
-        messages.success(self.request, "Task deleted.")
-        return super().form_valid(form)
+from django.db.models import Q
+from django.shortcuts import get_object_or_404, redirect, render
+from django.http import JsonResponse
+from .forms import TaskForm, TaskListForm
+from .models import Task, TaskList, Visibility
+import json
 
 @login_required
-@require_POST
-def toggle_task(request, pk):
+def tasklist_modal_create(request):
+    if request.method != "POST":
+        return JsonResponse({"ok": False, "error": "POST required"}, status=405)
+
+    try:
+        payload = json.loads(request.body)
+    except json.JSONDecodeError:
+        return JsonResponse({"ok": False, "error": "Invalid JSON"}, status=400)
+
+    new_title = (payload.get("title") or "").strip()
+    if not new_title:
+        return JsonResponse({"ok": False, "error": "Title is required"}, status=400)
+
+    tasklist = TaskList.objects.create(
+        user=request.user,
+        title=new_title,
+        desc=(payload.get("desc") or "").strip(),
+        visibility=payload.get("visibility") or Visibility.PRIVATE,
+    )
+
+    for item in payload.get("tasks", []):
+        title = (item.get("title") or "").strip()
+        if not title:
+            continue
+        is_completed = bool(item.get("is_completed", False))
+        task_status = item.get("task_status") or (
+            Task.StatusChoices.DONE if is_completed else Task.StatusChoices.TODO
+        )
+        Task.objects.create(
+            tasklist=tasklist,
+            title=title,
+            desc=(item.get("desc") or "").strip(),
+            is_completed=is_completed,
+            task_status=task_status,
+        )
+
+    return JsonResponse({"ok": True, "id": tasklist.pk})
+
+
+@login_required
+def tasklist_modal_save(request, pk):
+    if request.method != "POST":
+        return JsonResponse({"ok": False, "error": "POST required"}, status=405)
+
+    tasklist = get_object_or_404(TaskList, pk=pk, user=request.user)
+    try:
+        payload = json.loads(request.body)
+    except json.JSONDecodeError:
+        return JsonResponse({"ok": False, "error": "Invalid JSON"}, status=400)
+
+    if tasklist.title != "Unfiled & Unsorted":
+        new_title = (payload.get("title") or "").strip()
+
+        if new_title:
+            tasklist.title = new_title
+        tasklist.desc = (payload.get("desc") or "").strip()
+        tasklist.visibility = payload.get("visibility") or tasklist.visibility
+        tasklist.save(update_fields=["title", "desc", "visibility", "updated_at"]) 
+
+    deleted_ids = payload.get("deleted_ids", [])
+    if deleted_ids:
+        Task.objects.filter(tasklist=tasklist, pk__in=deleted_ids).delete()
+
+    for item in payload.get("tasks", []):
+        title = (item.get("title") or "").strip()
+        if not title:
+            continue
+        is_completed = bool(item.get("is_completed", False))
+        task_status = item.get("task_status") or (
+            Task.StatusChoices.DONE if is_completed else Task.StatusChoices.TODO
+        )
+        task_id = item.get("id")
+
+        if task_id:
+            Task.objects.filter(tasklist=tasklist, pk=task_id).update(
+                title=title,
+                desc=(item.get("desc") or "").strip(),
+                is_completed=is_completed,
+                task_status=task_status,
+            )
+        else:
+            Task.objects.create(
+                tasklist=tasklist,
+                title=title,
+                desc=(item.get("desc") or "").strip(),
+                is_completed=is_completed,
+                task_status=task_status,
+            )
+
+    return JsonResponse({"ok": True})
+
+@login_required
+def tasklist_list(request):
+    all_lists = TaskList.objects.filter(user=request.user).order_by("-created_at")
+    default_list = all_lists.filter(title="Unfiled & Unsorted").first()
+    tasklists = all_lists.exclude(title="Unfiled & Unsorted")
+    return render(
+        request,
+        "taskmanagement/tasklist_list.html",
+        { "tasklists": tasklists, "default_list": default_list, },
+    )
+
+@login_required
+def tasklist_detail(request, pk):
+    """View a task list and its tasks. Allows owner OR anyone if visibility is PUBLIC."""
+    tasklist = get_object_or_404(
+        TaskList.objects.filter(Q(user=request.user) | Q(visibility=Visibility.PUBLIC)),
+        pk=pk,
+    )
+    tasks = tasklist.tasks.all().order_by("is_completed", "-created_at")
+    is_owner = tasklist.user == request.user
+    task_form = TaskForm() if is_owner else None
+
+    return render(
+        request,
+        "taskmanagement/tasklist_detail.html",
+        {
+            "tasklist": tasklist,
+            "tasks": tasks,
+            "is_owner": is_owner,
+            "task_form": task_form,
+        },
+    )
+
+@login_required
+def tasklist_create(request):
+    if request.method == "POST":
+        form = TaskListForm(request.POST)
+        if form.is_valid():
+            tasklist = form.save(commit=False)
+            tasklist.user = request.user
+            tasklist.save()
+            messages.success(request, "Task list created!")
+            return redirect("taskmanagement:tasklist_detail", pk=tasklist.pk)
+    else:
+        form = TaskListForm()
+    return render(request, "taskmanagement/tasklist_form.html", {"form": form, "action": "Create"})
+
+@login_required
+def tasklist_update(request, pk):
+    tasklist = get_object_or_404(TaskList, pk=pk, user=request.user)
+    if request.method == "POST":
+        form = TaskListForm(request.POST, instance=tasklist)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Task list updated!")
+            return redirect("taskmanagement:tasklist_detail", pk=tasklist.pk)
+    else:
+        form = TaskListForm(instance=tasklist)
+    return render(
+        request,
+        "taskmanagement/tasklist_form.html",
+        {"form": form, "action": "Update", "tasklist": tasklist},
+    )
+
+@login_required
+def tasklist_delete(request, pk):
+    tasklist = get_object_or_404(TaskList, pk=pk, user=request.user)
+    if request.method == "POST":
+        tasklist.delete()
+        messages.success(request, "Task list deleted!")
+        return redirect("taskmanagement:tasklist_list")
+    return render(request, "taskmanagement/tasklist_confirm_delete.html", {"tasklist": tasklist})
+
+@login_required
+def task_modal_create(request):
+    if request.method != "POST":
+        return JsonResponse({"ok": False, "error": "POST required"}, status=405)
+
+    try:
+        payload = json.loads(request.body)
+    except json.JSONDecodeError:
+        return JsonResponse({"ok": False, "error": "Invalid JSON"}, status=400)
+
+    title = (payload.get("title") or "").strip()
+    if not title:
+        return JsonResponse({"ok": False, "error": "Task title is required"}, status=400)
+
+    tasklist_id = payload.get("tasklist_id")
+    if tasklist_id:
+        tasklist = get_object_or_404(TaskList, pk=tasklist_id, user=request.user)
+    else:
+        # Sends unfiled tasks to the default list so Task.tasklist stays valid
+        tasklist, _ = TaskList.objects.get_or_create(
+            user=request.user,
+            title="Unfiled & Unsorted",
+            defaults={"visibility": Visibility.PRIVATE},
+        )
+
+    is_completed = bool(payload.get("is_completed", False))
+    task_status = payload.get("task_status") or (
+        Task.StatusChoices.DONE if is_completed else Task.StatusChoices.TODO
+    )
+    task = Task.objects.create(
+        tasklist=tasklist,
+        title=title,
+        desc=(payload.get("desc") or "").strip(),
+        is_completed=is_completed,
+        task_status=task_status,
+    )
+
+    return JsonResponse({"ok": True, "id": task.pk})
+
+@login_required
+def tasklist_modal_delete(request, pk):
+    if request.method != "POST":
+        return JsonResponse({"ok": False, "error": "POST required"}, status=405)
+    tasklist = get_object_or_404(TaskList, pk=pk, user=request.user)
+    if tasklist.title == "Unfiled & Unsorted":
+        return JsonResponse({"ok": False, "error": "Cannot delete default list"}, status=400)
+    tasklist.delete()
+    return JsonResponse({"ok": True})
+
+@login_required
+def task_create(request, tasklist_pk):
+    tasklist = get_object_or_404(TaskList, pk=tasklist_pk, user=request.user)
+    if request.method == "POST":
+        form = TaskForm(request.POST)
+        if form.is_valid():
+            task = form.save(commit=False)
+            task.tasklist = tasklist
+            # Keep status & checkbox roughly in sync
+            if task.is_completed:
+                task.task_status = Task.StatusChoices.DONE
+            task.save()
+            messages.success(request, "Task added!")
+            return redirect("taskmanagement:tasklist_detail", pk=tasklist.pk)
+    else:
+        form = TaskForm()
+    return render(
+        request,
+        "taskmanagement/task_form.html",
+        {"form": form, "tasklist": tasklist, "action": "Add"},
+    )
+
+@login_required
+def task_update(request, pk):
     task = get_object_or_404(Task, pk=pk, tasklist__user=request.user)
-    task.is_completed = not task.is_completed
-    task.task_status = Task.StatusChoices.DONE if task.is_completed else Task.StatusChoices.TODO
-    task.save()
-    messages.success(request, f"Marked '{task.title}' as {'Done' if task.is_completed else 'To Do'}.")
-    return redirect("tasklist_list")
+    if request.method == "POST":
+        form = TaskForm(request.POST, instance=task)
+        if form.is_valid():
+            updated_task = form.save(commit=False)
+            if updated_task.task_status == Task.StatusChoices.DONE:
+                updated_task.is_completed = True
+            updated_task.save()
+            messages.success(request, "Task updated!")
+            return redirect("taskmanagement:tasklist_detail", pk=task.tasklist.pk)
+    else:
+        form = TaskForm(instance=task)
+    return render(
+        request,
+        "taskmanagement/task_form.html",
+        {"form": form, "tasklist": task.tasklist, "action": "Update", "task": task},
+    )
+
+@login_required
+def task_toggle(request, pk):
+    """Quick POST endpoint to check/uncheck a task right from the detail page."""
+    task = get_object_or_404(Task, pk=pk, tasklist__user=request.user)
+    if request.method == "POST":
+        task.is_completed = not task.is_completed
+        task.task_status = (
+            Task.StatusChoices.DONE if task.is_completed else Task.StatusChoices.TODO
+        )
+        task.save()
+    return redirect("taskmanagement:tasklist_detail", pk=task.tasklist.pk)
+
+@login_required
+def task_delete(request, pk):
+    task = get_object_or_404(Task, pk=pk, tasklist__user=request.user)
+    tasklist_pk = task.tasklist.pk
+    if request.method == "POST":
+        task.delete()
+        messages.success(request, "Task deleted!")
+        return redirect("taskmanagement:tasklist_detail", pk=tasklist_pk)
+    return render(request, "taskmanagement/task_confirm_delete.html", {"task": task})

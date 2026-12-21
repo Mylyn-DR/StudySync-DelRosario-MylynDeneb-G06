@@ -1,5 +1,0 @@
-{% extends "base.html" %}
-{% block content %}
-<h2>{% if object %}Edit{% else %}Create{% endif %} Milestone</h2>
-<form method="post">{% csrf_token %}{{ form.as_p }}<button type="submit">Save</button> <a href="{% url 'goal_list' %}">Cancel</a></form>
-{% endblock %}

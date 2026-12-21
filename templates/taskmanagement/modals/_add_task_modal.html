@@ -1,0 +1,122 @@
+<div id="add-task-modal-backdrop" class="notepad-modal-backdrop" aria-hidden="true">
+  <div class="notepad-modal" role="dialog" aria-modal="true" aria-labelledby="quick-task-title">
+    <div class="notepad-modal-header">
+      <span class="notepad-modal-label">New Task</span>
+      <input type="text" id="quick-task-title" class="notepad-title-input" placeholder="What needs to be done?">
+    </div>
+
+    <div class="notepad-modal-body">
+      <label for="quick-task-list" class="notepad-modal-label">Task List</label>
+      <select id="quick-task-list" class="modal-add-input" style="width:100%; margin-bottom:8px;">
+        <option value="">No task list (Unfiled &amp; Unsorted)</option>
+        {% for tasklist in tasklists %}
+          <option value="{{ tasklist.pk }}">{{ tasklist.title }}</option>
+        {% endfor %}
+      </select>
+
+      <label for="quick-task-desc" class="notepad-modal-label">Description (optional)</label>
+      <textarea id="quick-task-desc" class="modal-add-input" rows="3" placeholder="Add details..." style="width:100%; box-sizing:border-box; margin-bottom:8px;"></textarea>
+
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <label for="quick-task-status" class="notepad-modal-label" style="margin:0;">Status:</label>
+          <select id="quick-task-status" class="modal-add-input" style="padding:4px 8px;">
+            <option value="TODO">To Do</option>
+            <option value="PENDING">Pending</option>
+            <option value="DONE">Done</option>
+          </select>
+        </div>
+
+        <label style="display:flex; align-items:center; gap:6px; font-size:0.88rem; font-weight:600; cursor:pointer;">
+          <input type="checkbox" id="quick-task-completed" class="modal-task-checkbox">
+          Completed
+        </label>
+      </div>
+    </div>
+
+    <div class="notepad-modal-footer">
+      <button type="button" id="quick-task-cancel-btn" class="modal-btn cancel">Cancel</button>
+      <button type="button" id="quick-task-save-btn" class="modal-btn save">Add Task</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  (() => {
+    const addTaskBtn = document.getElementById("add-task-btn");
+    const backdrop = document.getElementById("add-task-modal-backdrop");
+    const titleInput = document.getElementById("quick-task-title");
+    const listSelect = document.getElementById("quick-task-list");
+    const descInput = document.getElementById("quick-task-desc");
+    const cancelBtn = document.getElementById("quick-task-cancel-btn");
+    const saveBtn = document.getElementById("quick-task-save-btn");
+    const statusSelect = document.getElementById("quick-task-status");
+    const completedCheckbox = document.getElementById("quick-task-completed");
+
+    if (!addTaskBtn || !backdrop) return;
+
+    function getCsrfToken() {
+      const match = document.cookie.match(/csrftoken=([^;]+)/);
+      return match ? match[1] : "";
+    }
+
+    function openAddTaskModal() {
+      titleInput.value = "";
+      descInput.value = "";
+      statusSelect.value = "TODO";
+      completedCheckbox.checked = false;
+      backdrop.classList.add("is-open");
+      backdrop.setAttribute("aria-hidden", "false");
+      titleInput.focus();
+    }
+
+    function closeAddTaskModal() {
+      backdrop.classList.remove("is-open");
+      backdrop.setAttribute("aria-hidden", "true");
+    }
+
+    addTaskBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      openAddTaskModal();
+    });
+
+    cancelBtn.addEventListener("click", closeAddTaskModal);
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop) closeAddTaskModal();
+    });
+
+    saveBtn.addEventListener("click", async () => {
+      const title = titleInput.value.trim();
+      if (!title) {
+        alert("Please enter a task title.");
+        titleInput.focus();
+        return;
+      }
+
+      saveBtn.disabled = true;
+      saveBtn.textContent = "Adding...";
+      try {
+        const res = await fetch(addTaskBtn.dataset.createUrl, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": getCsrfToken(),
+          },
+          body: JSON.stringify({
+            title: title,
+            desc: descInput.value.trim(),
+            tasklist_id: listSelect.value || null,
+            task_status: statusSelect.value,
+            is_completed: completedCheckbox.checked,
+          }),
+        });
+        if (!res.ok) throw new Error("Failed to add task");
+        window.location.reload();
+      } catch (err) {
+        alert("Could not add task. Please try again.");
+        saveBtn.disabled = false;
+        saveBtn.textContent = "Add Task";
+      }
+    });
+  })();
+</script>
