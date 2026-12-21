@@ -1,0 +1,53 @@
+/* Lock the spread to the viewport height so the outer page never extends */
+.notebook-spread {
+    height: calc(100vh - 76px); /* adjust 76px to match your navbar height */
+    overflow: hidden;
+    box-sizing: border-box;
+    align-items: stretch;
+}
+
+/* Make both left and right pages scroll independently inside the box */
+.page-left,
+.page-right {
+height: 100%;
+overflow-y: auto;
+box-sizing: border-box;
+}
+
+.profile-divider-tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 14px;
+    border-bottom: 2px solid #2f261c;
+    padding-bottom: 8px;
+}
+
+.profile-divider-tab {
+    padding: 6px 14px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #2f261c;
+    border: 2px solid #2f261c;
+    border-radius: 3px;
+    cursor: pointer;
+    box-shadow: 2px 2px 0 #2f261c;
+}
+
+.profile-divider-tab[data-tab="posts"]    { background: #fff6b8; }
+.profile-divider-tab[data-tab="stats"]    { background: #ffe0bd; }
+.profile-divider-tab[data-tab="activity"] { background: #d8f5d0; }
+
+.profile-divider-tab.is-active {
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0 #2f261c;
+}
+
+.profile-tab-panel {
+    display: none;
+}
+
+.profile-tab-panel.is-active {
+    display: block;
+}

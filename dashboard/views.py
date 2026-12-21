@@ -2,14 +2,22 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.db.models import Q
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 from django.views.generic import TemplateView, View
-from accounts.models import User
-from taskmanagement.models import Task, TaskList, Visibility
 from .forms import CommentForm, PostForm
 from .models import Comment, Post, PostLike, PostLink
+from taskmanagement.models import Task, TaskList, Visibility
+from accounts.models import Follow, User
 
+# ---------------- FOLLOWER SYSTEM ----------------
+def _visible_posts_queryset(user):
+    following_ids = Follow.objects.filter(follower=user).values_list("following_id", flat=True)
+    return Post.objects.filter(
+        Q(visibility=Visibility.PUBLIC)
+        | Q(user=user)
+        | Q(visibility=Visibility.PRIVATE, user_id__in=following_ids)
+    )
 
 # ---------------- HELPERS ----------------
 def _resolve_owned_entity(user, entity_type, entity_id):
@@ -81,9 +89,7 @@ class UserDashboardView(LoginRequiredMixin, UserPassesTestMixin, TemplateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         posts = (
-            Post.objects.filter(
-                Q(visibility=Visibility.PUBLIC) | Q(user=self.request.user)
-            )
+            _visible_posts_queryset(self.request.user)
             .select_related("user", "user__profile")
             .prefetch_related("attachments", "comments__commenter", "likes")
             .order_by("-created_at")
@@ -118,7 +124,6 @@ class AdminDashboardView(LoginRequiredMixin, UserPassesTestMixin, TemplateView):
         return context
 
 # ---------------- POST & COMMENT VIEWS ----------------
-from django.shortcuts import get_object_or_404, redirect, render
 
 @login_required
 def post_create(request):
@@ -200,7 +205,7 @@ def post_create(request):
 @login_required
 def post_detail(request, pk):
     post = get_object_or_404(
-        Post.objects.filter(Q(visibility=Visibility.PUBLIC) | Q(user=request.user))
+        _visible_posts_queryset(request.user)
         .select_related("user", "user__profile")
         .prefetch_related("attachments", "comments__commenter", "likes"),
         pk=pk,
@@ -238,11 +243,7 @@ def post_delete(request, pk):
 @login_required
 @require_POST
 def toggle_post_like(request, pk):
-    post = get_object_or_404(
-        Post,
-        Q(visibility=Visibility.PUBLIC) | Q(user=request.user),
-        pk=pk,
-    )
+    post = get_object_or_404(_visible_posts_queryset(request.user), pk=pk)
     like, created = PostLike.objects.get_or_create(post=post, user=request.user)
     if not created:
         like.delete()
@@ -251,11 +252,7 @@ def toggle_post_like(request, pk):
 @login_required
 @require_POST
 def add_comment(request, pk):
-    post = get_object_or_404(
-        Post,
-        Q(visibility=Visibility.PUBLIC) | Q(user=request.user),
-        pk=pk,
-    )
+    post = get_object_or_404(_visible_posts_queryset(request.user), pk=pk)
     form = CommentForm(request.POST)
     if form.is_valid():
         comment = form.save(commit=False)

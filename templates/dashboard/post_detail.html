@@ -23,7 +23,7 @@
 
     <article class="post-card">
       <div class="post-header" style="justify-content: space-between;">
-        <div style="display: flex; align-items: center; gap: 12px;">
+        <a href="{% url 'public_profile' post.user.username %}" style="display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit;">
           <div class="post-avatar">{{ post.user.username|first|upper }}</div>
           <div class="post-author-meta">
             <span class="post-author-name">{{ post.user.first_name|default:post.user.username }}</span>
@@ -34,7 +34,7 @@
               {% endif %}
             </span>
           </div>
-        </div>
+        </a>
 
         {% if post.user == user %}
           <button
