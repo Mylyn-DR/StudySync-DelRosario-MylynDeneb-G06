@@ -5,10 +5,8 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect
 from django.views.decorators.http import require_POST
 from django.views.generic import TemplateView, View
-
 from accounts.models import User
 from taskmanagement.models import Task, TaskList, Visibility
-
 from .forms import CommentForm, PostForm
 from .models import Comment, Post, PostLike, PostLink
 
@@ -50,6 +48,20 @@ def _build_snapshot(entity_type, entity):
             "tasklist_title": entity.tasklist.title,
         }
     return {}
+
+ALLOWED_ATTACHMENT_VISIBILITIES = {
+    Visibility.PUBLIC: {Visibility.PUBLIC},
+    Visibility.PRIVATE: {Visibility.PUBLIC, Visibility.PRIVATE},
+    Visibility.ONLYME: {Visibility.PUBLIC, Visibility.PRIVATE, Visibility.ONLYME},
+}
+
+def _is_entity_allowed_for_post(post_visibility, entity_type, entity):
+    allowed = ALLOWED_ATTACHMENT_VISIBILITIES.get(post_visibility, {Visibility.PUBLIC})
+    if entity_type == PostLink.EntityType.TASKLIST:
+        return entity.visibility in allowed
+    if entity_type == PostLink.EntityType.TASK:
+        return entity.tasklist.visibility in allowed
+    return False
 
 # ---------------- DASHBOARD VIEWS ----------------
 class DashboardRedirectView(LoginRequiredMixin, View):
@@ -121,6 +133,7 @@ def post_create(request):
             attachment_modes = request.POST.getlist("attachment_mode")
 
             seen = set()
+            skipped_count = 0
             for idx, val in enumerate(attachment_vals):
                 if not val or ":" not in val:
                     continue
@@ -129,35 +142,60 @@ def post_create(request):
                     continue
                 entity_id = int(raw_id)
 
-                # Prevent attaching the exact same item twice on the same post
                 key = (entity_type, entity_id)
                 if key in seen:
                     continue
                 seen.add(key)
 
                 entity = _resolve_owned_entity(request.user, entity_type, entity_id)
-                if entity:
-                    mode = (
-                        attachment_modes[idx]
-                        if idx < len(attachment_modes)
-                        and attachment_modes[idx] in PostLink.ModeChoices.values
-                        else PostLink.ModeChoices.LIVE
-                    )
-                    PostLink.objects.create(
-                        post=post,
-                        entity_type=entity_type,
-                        entity_id=entity.pk,
-                        mode=mode,
-                        snapshot_data=_build_snapshot(entity_type, entity),
-                    )
+                if not entity:
+                    continue
 
-            messages.success(request, "Post published!")
+                if not _is_entity_allowed_for_post(post.visibility, entity_type, entity):
+                    skipped_count += 1
+                    continue
+
+                mode = (
+                    attachment_modes[idx]
+                    if idx < len(attachment_modes)
+                    and attachment_modes[idx] in PostLink.ModeChoices.values
+                    else PostLink.ModeChoices.LIVE
+                )
+                PostLink.objects.create(
+                    post=post,
+                    entity_type=entity_type,
+                    entity_id=entity.pk,
+                    mode=mode,
+                    snapshot_data=_build_snapshot(entity_type, entity),
+                )
+
+            if skipped_count:
+                messages.warning(
+                    request,
+                    f"Post published, but {skipped_count} attachment(s) were skipped due to visibility rules.",
+                )
+            else:
+                messages.success(request, "Post published!")
             return redirect("user_dashboard")
         messages.error(request, "Could not publish post. Please check your input.")
     else:
         form = PostForm(user=request.user)
 
-    return render(request, "dashboard/post_form.html", {"form": form})
+    # Pass a map of "TASKLIST:1" -> "PRIVATE" so the template can filter options live
+    attachment_visibility_map = {}
+    for tl in TaskList.objects.filter(user=request.user):
+        attachment_visibility_map[f"TASKLIST:{tl.pk}"] = tl.visibility
+    for t in Task.objects.filter(tasklist__user=request.user).select_related("tasklist"):
+        attachment_visibility_map[f"TASK:{t.pk}"] = t.tasklist.visibility
+
+    return render(
+        request,
+        "dashboard/post_form.html",
+        {
+            "form": form,
+            "attachment_visibility_map": attachment_visibility_map,
+        },
+    )
 
 @login_required
 def post_detail(request, pk):
